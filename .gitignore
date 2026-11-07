@@ -140,6 +140,8 @@ notebooks/stoch_results.pkl
 # Checkpoints / training runs
 **/checkpoints/
 **/runs/
+.deephedging_real_runs/
+.mplconfig/
 
 # Large model files
 *.ckpt
@@ -151,6 +153,23 @@ notebooks/stoch_results.pkl
 # Data (optional: keep only placeholders/readme)
 data/*
 !data/README.md
+# Keep data preparation source, never raw or derived licensed market data.
+/Data/*
+!/Data/*.ipynb
+!/Data/README.md
 
 # VS Code
 .vscode/
+
+# Local-only historical outputs and unrelated project material
+/bad/
+/.local_archive/
+
+# Local credentials and LaTeX build products (retain manuscript sources)
+.env.*
+!.env.example
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc

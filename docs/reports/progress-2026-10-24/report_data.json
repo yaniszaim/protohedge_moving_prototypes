@@ -1,0 +1,76 @@
+{
+  "source": ".deephedging_real_runs/moving_prototypes_v13/large/0f5d1d705ae1",
+  "sha256": {
+    "metrics.csv": "6bbaf8f78420fe5f488974d7950bf9f6e360d62b115656fff20b5d6694acc6f7",
+    "selector_results.csv": "ed4ca270c29fcfe06384062d7be38152b98ed791aaa72886afe259afdb402ea8"
+  },
+  "seeds": [
+    131003,
+    131009,
+    131017
+  ],
+  "table": [
+    {
+      "model": "moving_reference",
+      "k": 100,
+      "delta_cvar50": 0.0005722115723788973,
+      "delta_cvar5": 0.0020718400796254643,
+      "wins": 2
+    },
+    {
+      "model": "behavior_tight",
+      "k": 100,
+      "delta_cvar50": 0.00031210334680979723,
+      "delta_cvar5": 0.001208733254671135,
+      "wins": 2
+    },
+    {
+      "model": "behavior_trial",
+      "k": 100,
+      "delta_cvar50": 0.00044354914478963076,
+      "delta_cvar5": 0.0025814944704374287,
+      "wins": 2
+    },
+    {
+      "model": "trial_only",
+      "k": 100,
+      "delta_cvar50": -8.954757971063136e-05,
+      "delta_cvar5": 9.017601509892874e-05,
+      "wins": 0
+    },
+    {
+      "model": "behavior_tight",
+      "k": 500,
+      "delta_cvar50": 1.1885691434167697e-05,
+      "delta_cvar5": -0.0001457727432250903,
+      "wins": 2
+    }
+  ],
+  "per_seed_cvar50_differences": {
+    "moving_reference": [
+      2.911560229959531e-05,
+      -0.00013313425563270254,
+      0.0018206533704697991
+    ],
+    "behavior_tight": [
+      3.253154799350011e-05,
+      -0.00013313425563270254,
+      0.0010369127480685941
+    ],
+    "behavior_trial": [
+      3.253154799350011e-05,
+      -0.00013313425563270254,
+      0.0014312501420080948
+    ]
+  },
+  "selector_authorization": [
+    0.46,
+    0.0,
+    0.19
+  ],
+  "selector_pooled_cvar50_gain": [
+    0.0001365316064283,
+    0.0,
+    0.0003460932236388
+  ]
+}

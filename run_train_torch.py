@@ -12,11 +12,22 @@ from scipy.stats import norm
 from deephedging.world_torch import SimpleWorld_Spot_ATM
 from deephedging.world_real_torch import RealWorld_Spot_ATM_Torch
 from deephedging.base_torch import torchCast
-from deephedging.agents_torch import ProtoHedgeAgent, VanillaHedgeAgent
+from deephedging.agents_torch import (
+    LocalAffineProtoHedgeAgent,
+    OnManifoldProtoHedgeAgent,
+    ProtoHedgeAgent,
+    RegimeConditionalProtoHedgeAgent,
+    TailAwareProtoHedgeAgent,
+    VanillaHedgeAgent,
+)
 from deephedging.objectives_torch import HedgingObjective
 from deephedging.gym_torch import DeepHedgingGymTorch
 from deephedging.trainer_torch import TrainerTorch
-from deephedging.prototype_extraction_torch import build_payload_from_feature_matrix
+from deephedging.prototype_extraction_torch import (
+    PROTOTYPE_SCHEMA,
+    build_payload_from_feature_matrix,
+    validate_prototype_payload,
+)
 
 
 def default_config():
@@ -32,9 +43,11 @@ def default_config():
         },
         "model": {
             "agent_type": "protopnet",
+            "proto_variant": "standard",
             "num_prototypes": 8,
             "prototype_init": None,
             "prototype_path": None,
+            "learn_prototypes": False,
             "feature_list": ["price", "delta", "time_left"],
             "network_width": 20,
             "network_depth": 3,
@@ -42,6 +55,24 @@ def default_config():
             "weighted_similarity": False,
             "distance_feature_weights": None,
             "learn_distance_feature_weights": False,
+            "projection_mode": "learned",
+            "projection_hidden_width": 32,
+            "projection_trainable": True,
+            "similarity_temperature": 1.0,
+            "anchor_neighbor_count": 64,
+            "anchor_temperature": 1.0,
+            "anchor_initial_logit_gap": 8.0,
+            "anchor_neighbor_chunk_size": 8192,
+            "prototype_projection_chunk_size": 8192,
+            "prototype_trust_radius": None,
+            "prototype_trust_radii": None,
+            "prototype_movement_mask": None,
+            "prototype_gradient_scales": None,
+            "affine_action_scale": 0.1,
+            "tail_fraction": 0.2,
+            "num_regimes": 3,
+            "regime_gate_hidden": 16,
+            "regime_gate_temperature": 1.0,
         },
         "training": {
             "epochs": 200,
@@ -61,12 +92,46 @@ def default_config():
             "selection_alpha_delta_abs": 0.0,
             "selection_alpha_bound_occupancy": 0.0,
             "selection_alpha_path_bound_touch": 0.0,
+            "selection_min_epoch": 0,
+            "early_stopping_patience": None,
+            "early_stopping_min_delta": 0.0,
+            "early_stopping_min_epoch": 0,
+            "proto_anchor_weight": 0.0,
+            "proto_proximity_weight": 0.0,
+            "proto_diversity_weight": 0.0,
+            "proto_l2_weight": 0.0,
+            "prototype_lr_scale": 1.0,
+            "separate_prototype_optimizer": False,
+            "prototype_clipvalue": None,
+            "prototype_clipnorm": None,
+            "prototype_gradient_accumulation_steps": 1,
+            "prototype_gradient_consensus_threshold": None,
+            "prototype_remove_outward_momentum": False,
+            "prototype_unfreeze_epoch": 0,
+            "prototype_projection_epoch": None,
+            "projection_freeze_epoch": None,
+            "alternating_prototype_epochs": 0,
+            "alternating_base_epochs": 0,
+            "alternating_start_epoch": None,
+            "alternating_static_control": False,
+            "permutation_seed": None,
+            "similarity_entropy_weight": 0.0,
+            "similarity_usage_balance_weight": 0.0,
+            "similarity_margin_weight": 0.0,
+            "similarity_margin_target": 0.10,
+            "projection_identity_weight": 0.0,
+            "manifold_entropy_weight": 0.0,
+            "affine_l2_weight": 0.0,
+            "tail_loss_weight": 0.0,
+            "regime_entropy_weight": 0.0,
             "action_penalty_weight": 0.0,
             "delta_penalty_weight": 0.0,
         },
         "objective": {
             "risk_measure": "cvar",
-            "risk_aversion": 1.0,
+            "risk_aversion": 19.0,
+            "tail_mixture_weight": 0.0,
+            "tail_alpha": 0.05,
         },
     }
 
@@ -104,6 +169,8 @@ def _load_prototype_payload(model_cfg):
         return None
 
     if isinstance(payload, dict):
+        if payload.get("schema_version") == PROTOTYPE_SCHEMA:
+            validate_prototype_payload(payload)
         return payload
 
     return {"prototypes": payload}
@@ -308,32 +375,60 @@ def build_experiment_components(config):
             raise KeyError(f"Unknown feature '{name}' for torch ProtoHedge")
 
     prototype_init = None
+    feature_bank = None
     feature_mean = None
     feature_std = None
     if prototype_payload is not None:
+        payload_features = prototype_payload.get("feature_names")
+        if payload_features is not None and sorted(payload_features) != feature_names:
+            raise ValueError(
+                f"Prototype payload features {sorted(payload_features)} do not match "
+                f"model features {feature_names}"
+            )
         prototype_init = _to_tensor(prototype_payload.get("prototypes"))
+        feature_bank = _to_tensor(prototype_payload.get("feature_bank"))
         scaler = prototype_payload.get("scaler")
         if scaler is not None:
             feature_mean = _to_tensor(scaler.mean_)
             feature_std = _to_tensor(scaler.scale_)
+        if prototype_init.ndim != 2 or int(prototype_init.shape[1]) != input_dim:
+            raise ValueError(
+                "Prototype payload numerical dimension "
+                f"{tuple(prototype_init.shape)} does not match model input_dim={input_dim}"
+            )
+        if feature_bank is not None and (
+            feature_bank.ndim != 2 or int(feature_bank.shape[1]) != input_dim
+        ):
+            raise ValueError(
+                "Prototype feature-bank dimension does not match the model input dimension"
+            )
 
     action_low = train_data["market"]["lbnd_a"][0, 0, :].detach().cpu()
     action_high = train_data["market"]["ubnd_a"][0, 0, :].detach().cpu()
 
     if agent_type in ["protopnet", "proto", "protohedge"]:
+        proto_variant = str(config["model"].get("proto_variant", "standard")).lower()
         distance_feature_weights = config["model"].get("distance_feature_weights")
-        if distance_feature_weights is None and config["model"].get("weighted_similarity", False):
+        weighted_similarity = bool(config["model"].get("weighted_similarity", False))
+        learn_distance_weights = bool(
+            config["model"].get("learn_distance_feature_weights", False)
+        )
+        if distance_feature_weights is None and weighted_similarity and not learn_distance_weights:
+            raise ValueError(
+                "weighted_similarity=True requires explicit distance_feature_weights "
+                "or learn_distance_feature_weights=True"
+            )
+        if distance_feature_weights is None:
             distance_feature_weights = np.ones((input_dim,), dtype=np.float32)
-            if input_dim >= 1:
-                distance_feature_weights[-1] = 5.0
 
-        agent = ProtoHedgeAgent(
+        num_prototypes = (
+            int(prototype_init.shape[0])
+            if prototype_init is not None
+            else int(config["model"].get("n_prototypes", config["model"].get("num_prototypes", 8)))
+        )
+        proto_kwargs = dict(
             input_dim=input_dim,
-            num_prototypes=(
-                int(prototype_init.shape[0])
-                if prototype_init is not None
-                else int(config["model"].get("n_prototypes", config["model"].get("num_prototypes", 8)))
-            ),
+            num_prototypes=num_prototypes,
             output_dim=n_inst,
             prototype_init=prototype_init,
             feature_mean=feature_mean,
@@ -341,8 +436,116 @@ def build_experiment_components(config):
             action_low=action_low,
             action_high=action_high,
             distance_feature_weights_init=distance_feature_weights,
-            learn_distance_feature_weights=config["model"].get("learn_distance_feature_weights", False),
+            learn_distance_feature_weights=learn_distance_weights,
+            learn_prototypes=config["model"].get("learn_prototypes", False),
+            projection_mode=config["model"].get("projection_mode", "learned"),
+            projection_hidden_width=int(config["model"].get("projection_hidden_width", 32)),
+            projection_trainable=bool(config["model"].get("projection_trainable", True)),
+            similarity_temperature=float(
+                config["model"].get("similarity_temperature", 1.0)
+            ),
         )
+        if proto_variant in ["standard", "base", "moving", "static"]:
+            agent = ProtoHedgeAgent(
+                **proto_kwargs,
+                prototype_trust_radius=config["model"].get(
+                    "prototype_trust_radius"
+                ),
+                prototype_trust_radii=config["model"].get(
+                    "prototype_trust_radii"
+                ),
+                prototype_movement_mask=config["model"].get(
+                    "prototype_movement_mask"
+                ),
+                prototype_gradient_scales=config["model"].get(
+                    "prototype_gradient_scales"
+                ),
+            )
+        elif proto_variant in ["projected", "snap", "projected_moving"]:
+            if feature_bank is None:
+                raise ValueError(
+                    "Projected ProtoHedge requires the training feature_bank in its prototype payload"
+                )
+            agent = ProtoHedgeAgent(
+                **proto_kwargs,
+                prototype_projection_bank=feature_bank,
+                prototype_projection_chunk_size=int(
+                    config["model"].get("prototype_projection_chunk_size", 8192)
+                ),
+                prototype_trust_radius=config["model"].get(
+                    "prototype_trust_radius"
+                ),
+                prototype_trust_radii=config["model"].get(
+                    "prototype_trust_radii"
+                ),
+                prototype_movement_mask=config["model"].get(
+                    "prototype_movement_mask"
+                ),
+                prototype_gradient_scales=config["model"].get(
+                    "prototype_gradient_scales"
+                ),
+            )
+        elif proto_variant in ["manifold", "on_manifold", "anchor_bank"]:
+            if feature_bank is None:
+                if prototype_init is None:
+                    raise ValueError("Manifold ProtoHedge requires prototype_init or feature_bank.")
+                print("Prototype payload has no feature_bank; using prototype anchors as the manifold bank.")
+                feature_bank = prototype_init.clone()
+            agent = OnManifoldProtoHedgeAgent(
+                **proto_kwargs,
+                anchor_bank=feature_bank,
+                anchor_neighbor_count=int(config["model"].get("anchor_neighbor_count", 64)),
+                anchor_temperature=float(config["model"].get("anchor_temperature", 1.0)),
+                anchor_initial_logit_gap=float(
+                    config["model"].get("anchor_initial_logit_gap", 8.0)
+                ),
+                anchor_neighbor_chunk_size=int(
+                    config["model"].get("anchor_neighbor_chunk_size", 8192)
+                ),
+                anchor_entropy_weight=float(
+                    config["training"].get(
+                        "manifold_entropy_weight",
+                        config["model"].get("anchor_entropy_weight", 0.0),
+                    )
+                ),
+            )
+        elif proto_variant in ["affine", "local_affine"]:
+            agent = LocalAffineProtoHedgeAgent(
+                **proto_kwargs,
+                affine_action_scale=float(config["model"].get("affine_action_scale", 0.1)),
+                affine_l2_weight=float(
+                    config["training"].get(
+                        "affine_l2_weight",
+                        config["model"].get("affine_l2_weight", 0.0),
+                    )
+                ),
+            )
+        elif proto_variant in ["tail", "tail_aware", "tail-aware"]:
+            agent = TailAwareProtoHedgeAgent(
+                **proto_kwargs,
+                tail_loss_weight=float(
+                    config["training"].get(
+                        "tail_loss_weight",
+                        config["model"].get("tail_loss_weight", 0.0),
+                    )
+                ),
+                tail_fraction=float(config["model"].get("tail_fraction", 0.2)),
+            )
+        elif proto_variant in ["regime", "regime_conditional", "regime_bank"]:
+            agent = RegimeConditionalProtoHedgeAgent(
+                **proto_kwargs,
+                num_regimes=int(config["model"].get("num_regimes", 3)),
+                regime_gate_hidden=int(config["model"].get("regime_gate_hidden", 16)),
+                regime_gate_temperature=float(config["model"].get("regime_gate_temperature", 1.0)),
+                regime_entropy_weight=float(
+                    config["training"].get(
+                        "regime_entropy_weight",
+                        config["model"].get("regime_entropy_weight", 0.0),
+                    )
+                ),
+            )
+        else:
+            raise ValueError(f"Unknown proto_variant '{proto_variant}'")
     elif agent_type in ["feed_forward", "feedforward", "vanilla", "dense"]:
         agent = VanillaHedgeAgent(
             input_dim=input_dim,
@@ -357,12 +560,27 @@ def build_experiment_components(config):
     objective = HedgingObjective(
         risk_measure=config["objective"]["risk_measure"],
         risk_aversion=config["objective"]["risk_aversion"],
+        tail_mixture_weight=config["objective"].get(
+            "tail_mixture_weight", 0.0
+        ),
+        tail_alpha=config["objective"].get("tail_alpha", 0.05),
     )
 
     gym = DeepHedgingGymTorch(
         agent=agent,
         objective=objective,
         feature_names=feature_names,
+        proto_anchor_weight=float(config["training"].get("proto_anchor_weight", 0.0)),
+        proto_proximity_weight=float(config["training"].get("proto_proximity_weight", 0.0)),
+        proto_diversity_weight=float(config["training"].get("proto_diversity_weight", 0.0)),
+        proto_l2_weight=float(config["training"].get("proto_l2_weight", 0.0)),
+        similarity_entropy_weight=float(config["training"].get("similarity_entropy_weight", 0.0)),
+        similarity_usage_balance_weight=float(config["training"].get("similarity_usage_balance_weight", 0.0)),
+        similarity_margin_weight=float(config["training"].get("similarity_margin_weight", 0.0)),
+        similarity_margin_target=float(config["training"].get("similarity_margin_target", 0.10)),
+        projection_identity_weight=float(
+            config["training"].get("projection_identity_weight", 0.0)
+        ),
         action_penalty_weight=float(config["training"].get("action_penalty_weight", 0.0)),
         delta_penalty_weight=float(config["training"].get("delta_penalty_weight", 0.0)),
     )
@@ -376,6 +594,41 @@ def build_experiment_components(config):
         lr_decay_patience=config["training"].get("lr_decay_patience"),
         lr_min=config["training"].get("lr_min"),
         scheduler_monitor=config["training"].get("scheduler_monitor", "val"),
+        prototype_lr_scale=config["training"].get("prototype_lr_scale", 1.0),
+        separate_prototype_optimizer=config["training"].get(
+            "separate_prototype_optimizer", False
+        ),
+        prototype_clipvalue=config["training"].get("prototype_clipvalue"),
+        prototype_clipnorm=config["training"].get("prototype_clipnorm"),
+        prototype_gradient_accumulation_steps=config["training"].get(
+            "prototype_gradient_accumulation_steps", 1
+        ),
+        prototype_gradient_consensus_threshold=config["training"].get(
+            "prototype_gradient_consensus_threshold"
+        ),
+        prototype_remove_outward_momentum=config["training"].get(
+            "prototype_remove_outward_momentum", False
+        ),
+        prototype_unfreeze_epoch=config["training"].get("prototype_unfreeze_epoch", 0),
+        prototype_projection_epoch=config["training"].get(
+            "prototype_projection_epoch"
+        ),
+        projection_freeze_epoch=config["training"].get("projection_freeze_epoch"),
+        alternating_prototype_epochs=config["training"].get("alternating_prototype_epochs", 0),
+        alternating_base_epochs=config["training"].get("alternating_base_epochs", 0),
+        alternating_start_epoch=config["training"].get("alternating_start_epoch"),
+        alternating_static_control=config["training"].get(
+            "alternating_static_control", False
+        ),
+        permutation_seed=config["training"].get("permutation_seed"),
+        selection_min_epoch=config["training"].get("selection_min_epoch", 0),
+        early_stopping_patience=config["training"].get("early_stopping_patience"),
+        early_stopping_min_delta=config["training"].get(
+            "early_stopping_min_delta", 0.0
+        ),
+        early_stopping_min_epoch=config["training"].get(
+            "early_stopping_min_epoch", 0
+        ),
     )
 
     return {
@@ -396,6 +649,7 @@ def run_experiment(
     override_training=None,
     override_model=None,
     override_objective=None,
+    initial_state_dict=None,
 ):
     config = _merged_config(
         override_world=override_world,
@@ -411,6 +665,9 @@ def run_experiment(
     gym = components["gym"]
     trainer = components["trainer"]
     n_inst = components["n_inst"]
+
+    if initial_state_dict is not None:
+        gym.load_state_dict(initial_state_dict, strict=True)
 
     print(
         f"\nPyTorch version {torch.__version__} "

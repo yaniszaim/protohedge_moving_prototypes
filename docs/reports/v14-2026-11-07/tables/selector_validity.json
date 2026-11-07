@@ -1,0 +1,8 @@
+{
+  "certified_risk_guarantee": false,
+  "final_confirmation": false,
+  "independent_fitted_pairs": 4,
+  "primary_rule": "prototype_ridge_risk_grid; other rules are development ablations",
+  "reason": "Monte Carlo CVaR labels and their bootstrap bounds are not exact population labels; no unbounded-loss theorem is asserted.",
+  "transfer": "Predictor uses three other fitted pairs; calibration uses the held-out pair."
+}

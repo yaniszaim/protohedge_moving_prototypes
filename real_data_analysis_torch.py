@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import re
+import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +19,28 @@ from deephedging.run_train_torch import build_experiment_components
 
 ARTIFACT_META = "artifact_metadata.json"
 ARTIFACT_STATE = "gym_state.pt"
+ARTIFACT_SCHEMA = "protohedge.model_artifact.v3"
+FINGERPRINT_FILES = (
+    "agents_torch.py",
+    "base_torch.py",
+    "conformal_protohedge_utils.py",
+    "gym_torch.py",
+    "moving_prototypes_phase2_utils.py",
+    "moving_prototypes_v7_utils.py",
+    "moving_prototypes_v8_utils.py",
+    "objectives_torch.py",
+    "paper_study_torch.py",
+    "panel_data_pipeline.py",
+    "prototype_extraction_torch.py",
+    "prototype_loss_torch.py",
+    "real_data_sweep_torch.py",
+    "real_data_analysis_torch.py",
+    "run_train_torch.py",
+    "trainer_torch.py",
+    "softclip_torch.py",
+    "world_real_torch.py",
+    "world_torch.py",
+)
 
 
 def _np(x):
@@ -27,6 +52,110 @@ def _np(x):
 def slugify_name(name: str) -> str:
     slug = re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("_")
     return slug[:180] or "model"
+
+
+@lru_cache(maxsize=64)
+def _sha256_file_cached(path, size, modified_ns):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sha256_file(path):
+    path = Path(path).resolve()
+    stat = path.stat()
+    return _sha256_file_cached(str(path), stat.st_size, stat.st_mtime_ns)
+
+
+def _jsonable(value):
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, (np.integer, np.floating)):
+        return value.item()
+    return value
+
+
+def _json_hash(value):
+    payload = json.dumps(_jsonable(value), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def code_fingerprint(repo_root=None):
+    repo_root = Path(repo_root or Path(__file__).resolve().parent)
+    digest = hashlib.sha256()
+    for name in FINGERPRINT_FILES:
+        path = repo_root / name
+        if not path.exists():
+            raise FileNotFoundError(f"Fingerprint source is missing: {path}")
+        digest.update(name.encode("utf-8"))
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def _git_commit(repo_root=None):
+    repo_root = Path(repo_root or Path(__file__).resolve().parent)
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=repo_root, text=True
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def artifact_validation_errors(artifact_dir, metadata=None):
+    artifact_dir = Path(artifact_dir)
+    if metadata is None:
+        meta_path = artifact_dir / ARTIFACT_META
+        if not meta_path.exists():
+            return ["missing metadata"]
+        with open(meta_path) as handle:
+            metadata = json.load(handle)
+    errors = []
+    if metadata.get("artifact_schema") != ARTIFACT_SCHEMA:
+        errors.append("legacy or unknown artifact schema")
+    state_path = artifact_dir / ARTIFACT_STATE
+    if not state_path.exists():
+        errors.append("missing state file")
+    elif metadata.get("state_sha256") != sha256_file(state_path):
+        errors.append("state hash mismatch")
+    data_path = Path(metadata.get("data_path", ""))
+    if not data_path.exists():
+        errors.append("missing source dataset")
+    elif metadata.get("data_sha256") != sha256_file(data_path):
+        errors.append("dataset hash mismatch")
+    prototype_path = metadata.get("prototype_path")
+    if prototype_path:
+        prototype_path = Path(prototype_path)
+        if not prototype_path.exists():
+            errors.append("missing prototype payload")
+        elif metadata.get("prototype_sha256") != sha256_file(prototype_path):
+            errors.append("prototype payload hash mismatch")
+    initialization_state_path = metadata.get("initialization_state_path")
+    if initialization_state_path:
+        initialization_state_path = Path(initialization_state_path)
+        if not initialization_state_path.exists():
+            errors.append("missing initialization state")
+        elif metadata.get("initialization_state_sha256") != sha256_file(
+            initialization_state_path
+        ):
+            errors.append("initialization state hash mismatch")
+    if metadata.get("config_sha256") != _json_hash(metadata.get("config", {})):
+        errors.append("configuration hash mismatch")
+    if metadata.get("code_sha256") != code_fingerprint():
+        errors.append("code fingerprint mismatch")
+    return errors
+
+
+def artifact_is_valid(artifact_dir):
+    return not artifact_validation_errors(artifact_dir)
 
 
 def save_model_artifact(
@@ -43,6 +172,7 @@ def save_model_artifact(
     n_prototypes=None,
     weighted_similarity=None,
     learn_distance_feature_weights=None,
+    initialization_state_path=None,
 ):
     artifact_root = Path(artifact_root)
     artifact_dir = artifact_root / f"seed_{int(seed)}" / f"risk_{risk_measure}" / slugify_name(model_name)
@@ -58,7 +188,10 @@ def save_model_artifact(
     if hasattr(model, "prototype_actions"):
         np.save(artifact_dir / "prototype_actions.npy", _np(model.prototype_actions))
 
+    prototype_path = result.get("config", {}).get("model", {}).get("prototype_path")
+    config = _jsonable(result.get("config", {}))
     meta = {
+        "artifact_schema": ARTIFACT_SCHEMA,
         "model_name": str(model_name),
         "model_family": str(model_family),
         "seed": int(seed),
@@ -69,11 +202,16 @@ def save_model_artifact(
         "learn_distance_feature_weights": (
             None if learn_distance_feature_weights is None else bool(learn_distance_feature_weights)
         ),
-        "prototype_path": result.get("config", {}).get("model", {}).get("prototype_path"),
-        "data_path": str(data_path),
-        "world_kwargs": world_kwargs,
+        "initialization_state_path": (
+            None
+            if initialization_state_path is None
+            else str(Path(initialization_state_path).resolve())
+        ),
+        "prototype_path": prototype_path,
+        "data_path": str(Path(data_path).resolve()),
+        "world_kwargs": _jsonable(world_kwargs),
         "split_indices": {k: [int(i) for i in v] for k, v in split_indices.items()},
-        "config": result.get("config", {}),
+        "config": config,
         "history": {
             "best_epoch": result.get("history", {}).get("best_epoch"),
             "best_score": result.get("history", {}).get("best_score"),
@@ -82,17 +220,48 @@ def save_model_artifact(
             "best_val_delta_abs_mean": result.get("history", {}).get("best_val_delta_abs_mean"),
             "best_val_pct_at_any_position_bound": result.get("history", {}).get("best_val_pct_at_any_position_bound"),
             "best_val_pct_paths_touch_any_position_bound": result.get("history", {}).get("best_val_pct_paths_touch_any_position_bound"),
+            "selected_prototype_drift_l2_mean": result.get("history", {}).get("selected_prototype_drift_l2_mean"),
+            "selected_projection_parameter_change_l2": result.get("history", {}).get("selected_projection_parameter_change_l2"),
+            "requested_epochs": result.get("history", {}).get("requested_epochs"),
+            "completed_epochs": result.get("history", {}).get("completed_epochs"),
+            "stopped_early": result.get("history", {}).get("stopped_early"),
+            "stop_epoch": result.get("history", {}).get("stop_epoch"),
         },
     }
+    meta.update(
+        {
+            "git_commit": _git_commit(),
+            "code_sha256": code_fingerprint(),
+            "data_sha256": sha256_file(data_path),
+            "prototype_sha256": (
+                sha256_file(prototype_path) if prototype_path and Path(prototype_path).exists() else None
+            ),
+            "initialization_state_sha256": (
+                sha256_file(initialization_state_path)
+                if initialization_state_path
+                and Path(initialization_state_path).exists()
+                else None
+            ),
+            "config_sha256": _json_hash(config),
+            "state_sha256": sha256_file(artifact_dir / ARTIFACT_STATE),
+        }
+    )
     with open(artifact_dir / ARTIFACT_META, "w") as f:
         json.dump(meta, f, indent=2)
     return artifact_dir
 
 
-def load_model_artifact(artifact_dir, map_location="cpu"):
+def load_model_artifact(artifact_dir, map_location="cpu", validate=True):
     artifact_dir = Path(artifact_dir)
     with open(artifact_dir / ARTIFACT_META, "r") as f:
         meta = json.load(f)
+
+    if validate:
+        errors = artifact_validation_errors(artifact_dir, meta)
+        if errors:
+            raise RuntimeError(
+                f"Refusing stale artifact at {artifact_dir}: " + "; ".join(errors)
+            )
 
     components = build_experiment_components(meta["config"])
     state_dict = torch.load(artifact_dir / ARTIFACT_STATE, map_location=map_location)
@@ -188,15 +357,26 @@ def evaluate_saved_baselines(artifact_dir, split="test"):
 
 
 def build_regime_frame(world, result_dict):
-    spot = _np(world.data.features.per_step["spot"]).astype(np.float64)
+    spot = _np(world.details.spot_all).astype(np.float64)
     ivol = _np(world.data.features.per_step["ivol"]).astype(np.float64)
-    price0 = np.maximum(spot[:, 0], 1e-8)
-    terminal_return = spot[:, -1] / price0 - 1.0
-    log_returns = np.diff(np.log(np.maximum(spot, 1e-8)), axis=1)
+    if "total_return" in world.details:
+        simple_returns = _np(world.details.total_return).astype(np.float64)
+        log_returns = np.log1p(np.maximum(simple_returns, -1.0 + 1e-12))
+        wealth = np.concatenate(
+            [
+                np.ones((len(simple_returns), 1), dtype=np.float64),
+                np.cumprod(1.0 + simple_returns, axis=1),
+            ],
+            axis=1,
+        )
+    else:
+        wealth = spot / np.maximum(spot[:, :1], 1e-8)
+        log_returns = np.diff(np.log(np.maximum(spot, 1e-8)), axis=1)
+    terminal_return = wealth[:, -1] - 1.0
     realized_vol = log_returns.std(axis=1)
     avg_ivol = ivol.mean(axis=1)
-    running_peak = np.maximum.accumulate(spot, axis=1)
-    drawdowns = spot / np.maximum(running_peak, 1e-8) - 1.0
+    running_peak = np.maximum.accumulate(wealth, axis=1)
+    drawdowns = wealth / np.maximum(running_peak, 1e-8) - 1.0
     max_drawdown = drawdowns.min(axis=1)
 
     frame = pd.DataFrame({
@@ -224,7 +404,8 @@ def summarize_by_regime(frame, regime_col, series_cols=None):
         for col in series_cols:
             values = grp[col].to_numpy(dtype=float)
             p05 = float(np.quantile(values, 0.05))
-            cvar05 = float(values[values <= p05].mean()) if np.any(values <= p05) else p05
+            tail_count = max(1, int(np.ceil(0.05 * len(values))))
+            cvar05 = float(np.sort(values)[:tail_count].mean())
             rows.append({
                 "regime_type": regime_col,
                 "regime": str(regime),
@@ -484,8 +665,8 @@ def paired_result_stats(result_a, result_b, label_a, label_b):
     diff = gains_a - gains_b
 
     def _cvar05(x):
-        p05 = float(np.quantile(x, 0.05))
-        return float(x[x <= p05].mean()) if np.any(x <= p05) else p05
+        tail_count = max(1, int(np.ceil(0.05 * len(x))))
+        return float(np.sort(x)[:tail_count].mean())
 
     return {
         "comparison": f"{label_a}_minus_{label_b}",

@@ -85,8 +85,8 @@ class Strip(object):
         return delta, gamma
 
 def bs_fd( *, spots : list, times : np.array, payoff, vol : float = 0.2, cn_factor = "implicit" ) -> list:
-    """
-    Finite difference solver for American and Barrier options wuth simple Black & Scholes
+    r"""
+    Finite difference solver for American and Barrier options with simple Black & Scholes
     The solver is a classic crank-nicolson solver over a non-homogeneous grid.
     
     Parameters

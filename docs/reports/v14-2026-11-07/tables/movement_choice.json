@@ -1,0 +1,22 @@
+{
+  "k": 100,
+  "moving": {
+    "accept_updates": true,
+    "behavior_fraction": null,
+    "joint_fraction": 0.25,
+    "moving": true,
+    "name": "accepted_moving",
+    "regret_weight": 0.0,
+    "trial_selection": false
+  },
+  "selection_partition": "validation_only",
+  "static": {
+    "accept_updates": true,
+    "behavior_fraction": null,
+    "joint_fraction": null,
+    "moving": false,
+    "name": "accepted_static",
+    "regret_weight": 0.0,
+    "trial_selection": false
+  }
+}

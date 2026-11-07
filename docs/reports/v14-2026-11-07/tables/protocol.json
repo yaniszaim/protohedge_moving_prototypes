@@ -1,0 +1,98 @@
+{
+  "accepted_update": "transaction per accumulation block; full then half; restore moments on rejection",
+  "certified_risk_guarantee": false,
+  "code_sha256": "7901ab231c45716dee6c97f18097b2418a3049ca43dc88d7543cc39a9732d24f",
+  "confirmatory": false,
+  "context_risk": "P(authorize AND population CVaR50 disadvantage > tolerance)",
+  "gradient_scaling": "training-only nonpersistent scales verified after base checkpoint clone",
+  "primary": "paired CVaR50 against matched static",
+  "profile": {
+    "accumulation_steps": 8,
+    "active_prototypes": 32,
+    "anchor_weight": 0.01,
+    "audit_batch_size": 128,
+    "audit_samples": 5000,
+    "base_batch_size": 32,
+    "base_epochs": 800,
+    "behavior_bank_size": 1024,
+    "behavior_fractions": [
+      0.25,
+      1.0
+    ],
+    "bootstrap_repeats": 300,
+    "budget_proposals": 32,
+    "checkpoint_every": 5,
+    "continuation_batch_size": 256,
+    "continuation_epochs": 400,
+    "development_k": 100,
+    "eval_batch_size": 512,
+    "evaluation_samples": 100000,
+    "joint_fractions": [
+      0.25,
+      1.0
+    ],
+    "name": "large",
+    "print_every": 25,
+    "probe_samples": 2048,
+    "prototype_counts": [
+      50,
+      100,
+      150,
+      250,
+      350,
+      500
+    ],
+    "prototype_lr_scale": 0.01,
+    "regret_weights": [
+      0.1,
+      1.0
+    ],
+    "seeds": [
+      141003,
+      141009,
+      141017,
+      141029
+    ],
+    "selector_alpha": 0.1,
+    "selector_batch_paths": 10000,
+    "selector_batches": 5,
+    "selector_bootstrap_repeats": 200,
+    "selector_calibration_contexts": 200,
+    "selector_family_error": 0.05,
+    "selector_feature_paths": 128,
+    "selector_paths": 50000,
+    "selector_precision_levels": [
+      1,
+      5
+    ],
+    "selector_test_contexts": 200,
+    "selector_threshold_quantiles": [
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+    ],
+    "selector_tolerance": 0.0,
+    "selector_train_contexts": 200,
+    "threads": 1,
+    "train_samples": 20000,
+    "trial_candidates": 8,
+    "trial_every": 25,
+    "trial_min_effect": 0.0,
+    "trial_step": 0.00025,
+    "trust_radius": 0.0025,
+    "val_samples": 8000,
+    "validate_every": 5
+  },
+  "risk_testing": "finite family, conservative estimated-label sensitivity; NOT certified true CVaR",
+  "schema": "moving_protohedge.v14.development.v1",
+  "selection": "validation median gap, worst seed gap, runtime, name",
+  "selector_transfer": "leave-one-policy-pair-out predictor; pair-specific calibration"
+}

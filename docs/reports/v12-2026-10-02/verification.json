@@ -1,0 +1,9 @@
+{
+  "duplicate_evaluations": 0,
+  "evaluation_rows": 1296,
+  "matched_rows_checked": 176,
+  "state_hashes_checked": 128,
+  "state_hash_mismatches": 0,
+  "max_cvar_discrepancy": 9.71445146547012e-17,
+  "all_matched_gains_finite": true
+}

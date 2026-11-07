@@ -1,14 +1,11 @@
-"""
-Real-data world for the PyTorch Deep Hedging / ProtoHedge pipeline.
-"""
+"""Contract-consistent real-data world for PyTorch ProtoHedge."""
 
 from pathlib import Path
 
 import numpy as np
 
-from deephedging.base_torch import Config, DIM_DUMMY, Logger, assert_iter_not_is_nan, pdct
-
-_log = Logger(__file__)
+from deephedging.base_torch import Config, DIM_DUMMY, assert_iter_not_is_nan, pdct
+from deephedging.panel_data_pipeline import EPISODE_SCHEMA, load_episode_dataset
 
 
 class _ConfigAdapter(dict):
@@ -32,183 +29,162 @@ class _ConfigAdapter(dict):
 
 
 def _as_config(config):
-    if isinstance(config, dict):
-        return _ConfigAdapter(config)
-    return config
+    return _ConfigAdapter(config) if isinstance(config, dict) else config
 
 
 def _resolve_data_path(path):
-    path = Path(path)
-    repo_root = Path(__file__).resolve().parent
-    candidates = [path]
-    if not path.is_absolute():
-        candidates.append(repo_root / path)
-        candidates.append(repo_root / "Data" / path)
-        candidates.append(repo_root / "Data" / path.name)
-
+    path = Path(path).expanduser()
+    root = Path(__file__).resolve().parent
+    candidates = [path] if path.is_absolute() else [path, root / path, root / "Data" / path]
     for candidate in candidates:
         if candidate.exists():
-            return candidate
+            return candidate.resolve()
+    raise FileNotFoundError(f"Could not find corrected real-data file '{path}'")
 
-    raise FileNotFoundError(f"Could not find real-data path '{path}'")
 
+class RealWorld_Spot_ATM_Torch:
+    """A self-financing spot hedge for a fixed call liability.
 
-class RealWorld_Spot_ATM_Torch(object):
-    """
-    Torch equivalent of ``world_real.RealWorld_Spot_ATM``.
-
-    Expected path array shape: ``[nSamples, nSteps, >=5]`` with feature order:
-    spot, call_price, call_delta, call_vega, ivol.
+    Input files must follow ``protohedge.contract_episode.v3``.  For each of T
+    decisions the position held over the next interval earns the CRSP
+    total-return gain ``delta_t * S_t * RET_{t+1}``, including distributions.
+    The claim balance includes the option
+    premium by default, so a zero terminal gain has an economic interpretation.
     """
 
     def __init__(self, config: Config, dtype=np.float32):
         config = _as_config(config)
         self.np_dtype = np.dtype(dtype)
         self.config = config.copy()
-        self.unique_id = "real_world_spot_atm_torch"
-
-        data_path = config("data_path", "Data/training_paths.npy", str, help="Path to real-data training paths")
-        cost_s = config("cost_s", 0.0002, float, help="Spot trading cost coefficient")
-        cost_v = config("cost_v", 0.02, float, help="Option vega cost coefficient")
-        cost_p = config("cost_p", 0.0005, float, help="Option price cost coefficient")
-        ubnd_as = config("ubnd_as", 5.0, float, help="Upper bound for spot trades")
-        lbnd_as = config("lbnd_as", -5.0, float, help="Lower bound for spot trades")
-        ubnd_av = config("ubnd_av", 5.0, float, help="Upper bound for option trades")
-        lbnd_av = config("lbnd_av", -5.0, float, help="Lower bound for option trades")
-        dt = config("dt", 1.0 / 252.0, float, help="Time step size")
-        strike_mode = config("strike_mode", "atm_start", str, help="Strike mode: atm_start or unit")
-        normalize = config("normalize", False, bool, help="Normalize prices by each path's initial spot")
-        hedge_mode = config("hedge_mode", "step", str, help="Hedge PnL mode: step or terminal")
-        position_bounds = config("position_bounds", False, bool, help="Expose cumulative position bounds to the gym")
-        ubnd_delta_s = config("ubnd_delta_s", 2.0, float, help="Upper cumulative spot position bound")
-        lbnd_delta_s = config("lbnd_delta_s", -2.0, float, help="Lower cumulative spot position bound")
-        ubnd_delta_v = config("ubnd_delta_v", 2.0, float, help="Upper cumulative option position bound")
-        lbnd_delta_v = config("lbnd_delta_v", -2.0, float, help="Lower cumulative option position bound")
-        samples = config("samples", None, help="Optional number of paths to load")
-        seed = config("seed", 1234, int, help="Sampling seed")
-        sample_start = config("sample_start", 0, int, help="First path index for deterministic slicing")
-        shuffle = config("shuffle", True, bool, help="Whether to randomly subsample when samples is set")
-        sample_indices = config("sample_indices", None, help="Explicit sample indices")
+        data_path = _resolve_data_path(
+            config("data_path", "Data/CORRECTED_PANEL/episodes/SPY_contract_episodes_v3.npz")
+        )
+        cost_s = float(config("cost_s", 0.0002))
+        lbnd_as = float(config("lbnd_as", -5.0))
+        ubnd_as = float(config("ubnd_as", 5.0))
+        dt = float(config("dt", 1.0 / 252.0))
+        normalize = bool(config("normalize", True))
+        include_premium = bool(config("include_premium", True))
+        require_total_return = bool(config("require_total_return", True))
+        position_bounds = bool(config("position_bounds", False))
+        lbnd_delta_s = float(config("lbnd_delta_s", -2.0))
+        ubnd_delta_s = float(config("ubnd_delta_s", 2.0))
+        sample_indices = config("sample_indices", None)
+        samples = config("samples", None)
+        sample_start = int(config("sample_start", 0))
+        shuffle = bool(config("shuffle", False))
+        seed = int(config("seed", 1234))
         if hasattr(config, "done"):
             config.done()
 
-        data = np.load(_resolve_data_path(data_path)).astype(self.np_dtype)
-        _log.verify(len(data.shape) == 3, "Expected 3D array, got %s", str(data.shape))
-        _log.verify(data.shape[2] >= 5, "Expected at least 5 features, got %ld", data.shape[2])
-
+        dataset = load_episode_dataset(data_path)
+        hedge_return_source = str(np.asarray(dataset["hedge_return_source"]).item())
+        if require_total_return and hedge_return_source != "crsp_total_return":
+            raise ValueError(
+                "The empirical paper world requires CRSP RET/DlyRet hedge gains; "
+                f"dataset source is {hedge_return_source!r}"
+            )
+        n_total = len(dataset["spot"])
         if sample_indices is not None:
             indices = np.asarray(sample_indices, dtype=np.int64)
-            data = data[indices]
         elif samples is not None:
             samples = int(samples)
-            _log.verify(samples > 0, "'samples' must be positive")
-            _log.verify(samples <= data.shape[0], "'samples' cannot exceed available paths")
+            if samples < 1 or samples > n_total:
+                raise ValueError(f"samples must be in [1, {n_total}]")
             if shuffle:
-                rng = np.random.default_rng(int(seed))
-                indices = rng.choice(data.shape[0], size=samples, replace=False)
-                indices.sort()
-                data = data[indices]
+                indices = np.sort(
+                    np.random.default_rng(seed).choice(n_total, size=samples, replace=False)
+                )
             else:
-                start = int(sample_start)
-                end = start + samples
-                _log.verify(end <= data.shape[0], "Requested sample slice exceeds available paths")
-                data = data[start:end]
+                indices = np.arange(sample_start, sample_start + samples, dtype=np.int64)
+        else:
+            indices = np.arange(n_total, dtype=np.int64)
+        if len(indices) == 0 or indices.min() < 0 or indices.max() >= n_total:
+            raise IndexError("sample_indices are empty or outside the episode dataset")
 
-        if not np.isfinite(data).all():
-            raise ValueError("Real-data paths contain NaN or infinite values")
+        def take(name, cast=True):
+            values = np.asarray(dataset[name])[indices]
+            return values.astype(self.np_dtype, copy=False) if cast else values
 
-        self.nSamples = int(data.shape[0])
-        self.nSteps = int(data.shape[1])
-        self.nInst = 2
-        self.dt = float(dt)
-        self.normalize = bool(normalize)
-        self.hedge_mode = str(hedge_mode).lower()
-        self.position_bounds = bool(position_bounds)
-        self.timeline = np.linspace(0.0, self.nSteps * self.dt, self.nSteps + 1, dtype=np.float32)
-
-        spot_raw = data[:, :, 0]
-        call_price_raw = data[:, :, 1]
-        call_delta = data[:, :, 2]
-        call_vega_raw = data[:, :, 3]
-        ivol = data[:, :, 4]
-
+        spot_raw = take("spot")
+        hedge_gain_raw = take("hedge_gain")
+        option_price_raw = take("option_price")
+        option_delta = take("option_delta")
+        option_vega_raw = take("option_vega")
+        option_spread_raw = take("option_spread")
+        ivol = take("ivol")
+        strike_raw = take("strike")
+        premium_raw = take("premium")
+        terminal_liability_raw = take("terminal_liability")
+        scale = np.maximum(np.abs(spot_raw[:, :1]), np.asarray(1e-8, dtype=self.np_dtype))
         if normalize:
-            scale = np.maximum(np.abs(spot_raw[:, :1]), np.asarray(1e-8, dtype=self.np_dtype))
             spot = spot_raw / scale
-            call_price = call_price_raw / scale
-            call_vega = call_vega_raw / scale
+            hedge_gain = hedge_gain_raw / scale
+            option_price = option_price_raw / scale
+            option_vega = option_vega_raw / scale
+            option_spread = option_spread_raw / scale
+            strike = strike_raw / scale[:, 0]
+            premium = premium_raw / scale[:, 0]
+            terminal_liability = terminal_liability_raw / scale[:, 0]
         else:
-            scale = np.ones((self.nSamples, 1), dtype=self.np_dtype)
             spot = spot_raw
-            call_price = call_price_raw
-            call_vega = call_vega_raw
+            hedge_gain = hedge_gain_raw
+            option_price = option_price_raw
+            option_vega = option_vega_raw
+            option_spread = option_spread_raw
+            strike = strike_raw
+            premium = premium_raw
+            terminal_liability = terminal_liability_raw
+            scale = np.ones_like(scale)
 
-        time_left = np.linspace(float(self.nSteps), 1.0, self.nSteps, endpoint=True, dtype=self.np_dtype) * self.dt
-        sqrt_time_left = np.sqrt(time_left)
-        time_left_2d = np.full((self.nSamples, self.nSteps), time_left[np.newaxis, :], dtype=self.np_dtype)
-        sqrt_time_left_2d = np.full((self.nSamples, self.nSteps), sqrt_time_left[np.newaxis, :], dtype=self.np_dtype)
+        self.data_path = data_path
+        self.dataset_schema = str(np.asarray(dataset["schema_version"]).item())
+        if self.dataset_schema != EPISODE_SCHEMA:
+            raise ValueError(f"Unexpected real-data schema {self.dataset_schema}")
+        self.ticker = str(np.asarray(dataset["ticker"]).item())
+        self.episode_indices = indices
+        self.episode_dates = take("dates", cast=False)
+        self.contract_ids = take("contract_id", cast=False).astype(str)
+        self.expiry_dates = take("expiry_date", cast=False)
+        self.nSamples = len(indices)
+        self.nSteps = int(spot.shape[1] - 1)
+        self.nInst = 1
+        self.dt = dt
+        self.normalize = normalize
+        self.include_premium = include_premium
+        self.hedge_return_source = hedge_return_source
+        self.position_bounds = position_bounds
+        self.timeline = np.linspace(0.0, self.nSteps * dt, self.nSteps + 1, dtype=np.float32)
+        self.unique_id = f"{EPISODE_SCHEMA}:{self.ticker}:{data_path}"
 
-        hedge_mode = self.hedge_mode
-        if hedge_mode in ["step", "period", "one_step"]:
-            dS = np.zeros((self.nSamples, self.nSteps), dtype=self.np_dtype)
-            dS[:, :-1] = spot[:, 1:] - spot[:, :-1]
-            dS[:, -1] = 0.0
-
-            dC = np.zeros((self.nSamples, self.nSteps), dtype=self.np_dtype)
-            dC[:, :-1] = call_price[:, 1:] - call_price[:, :-1]
-            dC[:, -1] = 0.0
-        elif hedge_mode in ["terminal", "maturity", "to_maturity"]:
-            dS = spot[:, -1:] - spot
-            dC = call_price[:, -1:] - call_price
-        else:
-            raise ValueError(f"Unknown hedge_mode '{hedge_mode}'")
-
-        cost_dS = cost_s * np.abs(spot)
-        cost_dC = cost_v * np.abs(call_vega) + cost_s * np.abs(call_delta) + cost_p * np.abs(call_price)
-
-        dInsts = np.zeros((self.nSamples, self.nSteps, 2), dtype=self.np_dtype)
-        cost = np.zeros((self.nSamples, self.nSteps, 2), dtype=self.np_dtype)
-        price = np.zeros((self.nSamples, self.nSteps, 2), dtype=self.np_dtype)
-        ubnd_a = np.zeros((self.nSamples, self.nSteps, 2), dtype=self.np_dtype)
-        lbnd_a = np.zeros((self.nSamples, self.nSteps, 2), dtype=self.np_dtype)
-
-        dInsts[:, :, 0] = dS
-        dInsts[:, :, 1] = dC
-        cost[:, :, 0] = cost_dS
-        cost[:, :, 1] = cost_dC
-        price[:, :, 0] = spot
-        price[:, :, 1] = call_price
-        ubnd_a[:, :, 0] = ubnd_as
-        ubnd_a[:, :, 1] = ubnd_av
-        lbnd_a[:, :, 0] = lbnd_as
-        lbnd_a[:, :, 1] = lbnd_av
-
-        if strike_mode == "atm_start":
-            strike = spot[:, 0]
-        elif strike_mode == "unit":
-            strike = np.ones((self.nSamples,), dtype=self.np_dtype)
-        else:
-            raise ValueError(f"Unknown strike_mode '{strike_mode}'")
-
-        payoff = -np.maximum(spot[:, -1] - strike, 0.0).astype(self.np_dtype)
+        if option_price.shape[1] != self.nSteps:
+            raise ValueError("Option state rows must match the number of decisions")
+        price = spot[:, :-1]
+        cost = (cost_s * np.abs(price))[:, :, None]
+        terminal_cost = (cost_s * np.abs(spot[:, -1]))[:, None]
+        hedges = hedge_gain[:, :, None]
+        ubnd_a = np.full_like(hedges, ubnd_as)
+        lbnd_a = np.full_like(hedges, lbnd_as)
+        payoff = -terminal_liability
+        if include_premium:
+            payoff = payoff + premium
+        time_left = np.arange(self.nSteps, 0, -1, dtype=self.np_dtype) * dt
+        time_left = np.broadcast_to(time_left[None, :], (self.nSamples, self.nSteps)).copy()
 
         self.data = pdct()
         self.data.market = pdct(
-            hedges=dInsts,
+            hedges=hedges,
             cost=cost,
+            terminal_cost=terminal_cost,
             ubnd_a=ubnd_a,
             lbnd_a=lbnd_a,
-            payoff=payoff,
+            payoff=payoff.astype(self.np_dtype),
+            # One means gym PnL uses the post-trade held position on each return gain.
+            self_financing=np.asarray(1.0, dtype=self.np_dtype),
         )
         if position_bounds:
-            ubnd_delta = np.zeros((self.nSamples, self.nSteps, 2), dtype=self.np_dtype)
-            lbnd_delta = np.zeros((self.nSamples, self.nSteps, 2), dtype=self.np_dtype)
-            ubnd_delta[:, :, 0] = ubnd_delta_s
-            ubnd_delta[:, :, 1] = ubnd_delta_v
-            lbnd_delta[:, :, 0] = lbnd_delta_s
-            lbnd_delta[:, :, 1] = lbnd_delta_v
-            self.data.market.ubnd_delta = ubnd_delta
-            self.data.market.lbnd_delta = lbnd_delta
+            self.data.market.ubnd_delta = np.full_like(hedges, ubnd_delta_s)
+            self.data.market.lbnd_delta = np.full_like(hedges, lbnd_delta_s)
 
         self.data.features = pdct(
             per_step=pdct(
@@ -216,56 +192,66 @@ class RealWorld_Spot_ATM_Torch(object):
                 price=price,
                 ubnd_a=ubnd_a,
                 lbnd_a=lbnd_a,
-                time_left=time_left_2d,
-                sqrt_time_left=sqrt_time_left_2d,
-                spot=spot,
+                time_left=time_left,
+                sqrt_time_left=np.sqrt(time_left),
+                spot=price,
+                liability_price=option_price,
+                liability_delta=option_delta,
+                liability_vega=option_vega,
+                liability_spread=option_spread,
                 ivol=ivol,
-                call_price=call_price,
-                call_delta=call_delta,
-                call_vega=call_vega,
-                cost_v=cost_dC,
-                spot_raw=spot_raw,
-                call_price_raw=call_price_raw,
-                call_vega_raw=call_vega_raw,
-                price_scale=np.repeat(scale, self.nSteps, axis=1),
+                # Compatibility aliases refer to the same fixed liability.
+                call_price=option_price,
+                call_delta=option_delta,
+                call_vega=option_vega,
             ),
-            per_path=pdct(),
+            per_path=pdct(
+                premium=premium[:, None],
+                strike=strike[:, None],
+                terminal_liability=terminal_liability[:, None],
+            ),
         )
-        self.data.features.per_path[DIM_DUMMY] = (payoff * 0.0)[:, np.newaxis]
+        self.data.features.per_path[DIM_DUMMY] = np.zeros(
+            (self.nSamples, 1), dtype=self.np_dtype
+        )
         assert_iter_not_is_nan(self.data, "data")
-
         self.torch_data = dict(features=self.data.features, market=self.data.market)
         self.tf_data = self.torch_data
-
         self.details = pdct(
             spot_all=spot,
             spot_raw=spot_raw,
-            call_price_raw=call_price_raw,
-            drift=np.zeros((self.nSamples, self.nSteps), dtype=self.np_dtype),
-            rvol=np.zeros((self.nSamples, self.nSteps), dtype=self.np_dtype),
+            hedge_gain=hedge_gain,
+            total_return=hedge_gain / np.maximum(spot[:, :-1], 1e-8),
+            call_price_raw=option_price_raw,
+            liability_price=option_price,
+            liability_delta=option_delta,
+            premium=premium,
+            terminal_liability=terminal_liability,
+            strike=strike,
             ivol=ivol,
+            dates=self.episode_dates,
         )
-        assert_iter_not_is_nan(self.details, "details")
-
-        self.sample_weights = np.full((self.nSamples, 1), 1.0 / float(self.nSamples), dtype=self.np_dtype)
-        self.torch_sample_weights = self.sample_weights.copy()
-        self.sample_weights = self.sample_weights.reshape((self.nSamples,))
-        self.torch_y = np.zeros((self.nSamples,), dtype=self.np_dtype)
+        assert_iter_not_is_nan(
+            {key: value for key, value in self.details.items() if np.issubdtype(np.asarray(value).dtype, np.number)},
+            "details",
+        )
+        self.sample_weights = np.full(
+            self.nSamples, 1.0 / float(self.nSamples), dtype=self.np_dtype
+        )
+        self.torch_sample_weights = self.sample_weights[:, None]
+        self.torch_y = np.zeros(self.nSamples, dtype=self.np_dtype)
         self.tf_sample_weights = self.torch_sample_weights
         self.tf_y = self.torch_y
-        self.inst_names = ["spot", "ATM Call"]
+        self.inst_names = ["spot"]
 
     def clone(self, config_overwrite=Config(), **kwargs):
-        if "seed" not in kwargs:
-            kwargs["seed"] = int(np.random.randint(0, 0x7FFFFFFF))
-        config = self.config.copy()
-        if hasattr(config, "update"):
-            config.update(config_overwrite, **kwargs)
-        else:
-            if isinstance(config_overwrite, dict):
-                config.update(config_overwrite)
-            config.update(kwargs)
-        return RealWorld_Spot_ATM_Torch(config)
+        config = dict(self.config)
+        if isinstance(config_overwrite, dict):
+            config.update(config_overwrite)
+        elif hasattr(config_overwrite, "input_dict"):
+            config.update(config_overwrite.input_dict())
+        config.update(kwargs)
+        return RealWorld_Spot_ATM_Torch(config, dtype=self.np_dtype)
 
     def plot(self, *args, **kwargs):
-        print("RealWorld_Spot_ATM_Torch: plotting not implemented yet.")
+        raise NotImplementedError("Use the experiment diagnostics for real-data plots")

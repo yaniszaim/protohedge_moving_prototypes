@@ -358,17 +358,13 @@ class ProtoAgent(tf.keras.layers.Layer):
 # Factory
 # =========================================================================================
 
-def AgentFactory(nInst: int, config: Config, name: str = None, dtype=dh_dtype) -> tf.keras.layers.Layer:
-    config = ensure_config(config)
+def AgentFactory( nInst : int, config : Config, name : str = None, dtype=dh_dtype ) -> tf.keras.layers.Layer:
     """
     Creates an agent network for nInst instruments based on 'config'.
     """
 
-    # FIX: Keras 3 sometimes converts Config -> dict
-    if not callable(config):
-        config = Config(config)
-
-    agent_type = config("agent_type", "feed_forward")
+    agent_type  = config("agent_type", "feed_forward", ['feed_forward', 'dense_agent', 'protopnet'], "Which network agent type to use")
+    agent       = None
 
     if agent_type in ["feed_forward", "dense_agent"]:
         agent = SimpleDenseAgent(nInst, config, name=name)
@@ -376,7 +372,5 @@ def AgentFactory(nInst: int, config: Config, name: str = None, dtype=dh_dtype) -
     elif agent_type == "protopnet":
         agent = ProtoAgent(nInst, config, name=name)
 
-    else:
-        raise ValueError(f"Unknown agent type {agent_type}")
-
+    _log.verify(agent is not None, "Unknown agent type '%s'", agent_type)
     return agent

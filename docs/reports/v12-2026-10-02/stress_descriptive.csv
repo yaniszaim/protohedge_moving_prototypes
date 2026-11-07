@@ -1,0 +1,16 @@
+scenario,environment,mean_cvar05_gap,median_cvar05_gap,seed_wins,n_seeds,minimum_seed_gap,maximum_seed_gap,inference_status
+black_scholes,high_transaction_cost,-9.727987851947378e-05,-1.090115308806372e-06,8,16,-0.0008833385840057995,0.00041838520765311027,descriptive; no new confidence intervals
+black_scholes,high_volatility,0.0009726926734671022,1.4982956647910384e-05,8,16,-0.005778223010897698,0.013301154807210003,descriptive; no new confidence intervals
+black_scholes,low_volatility,-0.00020320050790907,-1.9678343087525807e-06,7,16,-0.002009076964855208,0.00010157363116738982,descriptive; no new confidence intervals
+black_scholes,matched,-0.00010176502605898242,-6.802886724499579e-07,8,16,-0.0008158183738588981,0.0004521911263466044,descriptive; no new confidence intervals
+black_scholes,midpoint_volatility_shift,0.0006149603903293395,-5.817206203989622e-06,7,16,-0.0040649208128452075,0.007430152484774605,descriptive; no new confidence intervals
+black_scholes,zero_transaction_cost,-0.00010287044569850818,-6.163261831032552e-07,8,16,-0.000798699754476509,0.00046091583073139264,descriptive; no new confidence intervals
+stochastic_volatility,high_initial_volatility,-0.005329436612501754,-0.0015362080335617478,6,16,-0.042305017924308796,0.012202686214446978,descriptive; no new confidence intervals
+stochastic_volatility,high_transaction_cost,0.0002289664970710932,9.868484437461356e-05,9,16,-0.0010268707394598953,0.002287613123655302,descriptive; no new confidence intervals
+stochastic_volatility,high_volatility_of_volatility,0.00022062760107221732,6.438376605515106e-05,8,16,-0.0012579893022774957,0.0016711462140084066,descriptive; no new confidence intervals
+stochastic_volatility,low_initial_volatility,3.11861687339798e-05,6.055170297620399e-05,10,16,-0.003134685841202703,0.002037784457206704,descriptive; no new confidence intervals
+stochastic_volatility,low_volatility_of_volatility,0.00029522187784313154,0.00014096678048369782,10,16,-0.0013325856328010033,0.0035526921093463892,descriptive; no new confidence intervals
+stochastic_volatility,matched,0.00023954670894890152,0.0001617487505078119,9,16,-0.0010720273703336003,0.0022591070860623896,descriptive; no new confidence intervals
+stochastic_volatility,midpoint_volatility_shift,0.001351699563674636,-0.00045053471624847963,6,16,-0.02787632850706573,0.03048871163725858,descriptive; no new confidence intervals
+stochastic_volatility,weak_leverage,0.0003148969801142782,4.989702701570231e-05,10,16,-0.0011855808109045018,0.0031244345724582845,descriptive; no new confidence intervals
+stochastic_volatility,zero_drift,0.00019604059215633587,0.00018539683222769388,9,16,-0.0012031629323960014,0.0020724172741173885,descriptive; no new confidence intervals

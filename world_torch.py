@@ -81,6 +81,18 @@ class SimpleWorld_Spot_ATM(object):
         kappa_i = config("meanrev_ivol", 0.1, float, help="Mean reversion implied vol")
         xi_v = config("volvol_rvol", 0.5, float, help="Vol of vol realized")
         xi_i = config("volvol_ivol", 0.5, float, help="Vol of vol implied")
+        regime_shift_step = config(
+            "regime_shift_step", -1, int, help="Decision step at which a deterministic regime changes"
+        )
+        regime_shift_rvol = config(
+            "regime_shift_rvol", None, help="Realized volatility after the regime change"
+        )
+        regime_shift_ivol = config(
+            "regime_shift_ivol", None, help="Implied volatility after the regime change"
+        )
+        regime_shift_drift = config(
+            "regime_shift_drift", None, help="Mean drift after the regime change"
+        )
 
         rho_ms = config("corr_ms", 0.5, float, help="Corr asset/mean")
         rho_vs = config("corr_vs", -0.7, float, help="Corr asset/vol")
@@ -104,6 +116,12 @@ class SimpleWorld_Spot_ATM(object):
             kappa_i = 0.0
             xi_v = 0.0
             xi_i = 0.0
+        regime_shift_step = int(regime_shift_step)
+        if regime_shift_step >= nSteps:
+            raise ValueError("regime_shift_step must be below the number of decision steps")
+        shift_source_index = (
+            nIvSteps + regime_shift_step if regime_shift_step >= 0 else None
+        )
 
         sqrtDt = math.sqrt(dt)
         ttm_steps = ttm_steps if strike > 0.0 else 1
@@ -134,27 +152,50 @@ class SimpleWorld_Spot_ATM(object):
         log_rvol = np.log(rvol_init)
         log_ivol = log_ivol_init
         mrdrift = 0.0 * dW_m[:, 0]
-        expdriftdt = np.exp(drift * dt)
+        active_drift = float(drift)
         bStochDrift = kappa_m != 0.0 or xi_m != 0.0
         bStochVol = kappa_v != 0.0 or xi_v != 0.0 or kappa_i != 0.0 or xi_i != 0.0
 
         for j in range(1, nSteps + nIvSteps + ttm_steps):
+            source_index = j - 1
+            if shift_source_index is not None and source_index == shift_source_index:
+                if regime_shift_rvol is not None:
+                    shifted_rvol = float(regime_shift_rvol)
+                    if shifted_rvol <= 0.0:
+                        raise ValueError("regime_shift_rvol must be positive")
+                    log_rvol = np.full(nSamples, np.log(shifted_rvol), dtype=self.np_dtype)
+                    rvol[:, source_index] = shifted_rvol
+                if regime_shift_ivol is not None:
+                    shifted_ivol = float(regime_shift_ivol)
+                    if shifted_ivol <= 0.0:
+                        raise ValueError("regime_shift_ivol must be positive")
+                    log_ivol_init = np.log(shifted_ivol)
+                    log_ivol = np.full(nSamples, log_ivol_init, dtype=self.np_dtype)
+                    ivol[:, source_index] = shifted_ivol
+                if regime_shift_drift is not None:
+                    active_drift = float(regime_shift_drift)
+                    rdrift[:, source_index] = active_drift
             spot[:, j] = spot[:, j - 1] * np.exp(
                 rdrift[:, j - 1] * dt + rvol[:, j - 1] * dW_s[:, j - 1] - 0.5 * (rvol[:, j - 1] ** 2) * dt
             )
-            spot[:, j] *= expdriftdt / np.mean(spot[:, j])
+            spot[:, j] *= np.exp(active_drift * dt) / np.mean(spot[:, j])
 
             if bStochDrift:
                 mrdrift = mrdrift - kappa_m * mrdrift * dt + xi_m * dW_m[:, j - 1]
                 mrdrift = np.exp(mrdrift * dt)
                 mrdrift = np.log(mrdrift / np.mean(mrdrift)) / dt
-                rdrift[:, j] = drift + mrdrift
+                rdrift[:, j] = active_drift + mrdrift
+            elif regime_shift_drift is not None:
+                rdrift[:, j] = active_drift
 
             if bStochVol:
                 log_rvol += kappa_v * (log_ivol - log_rvol) * dt + xi_v * dW_v[:, j - 1] - 0.5 * (xi_v ** 2) * dt
                 log_ivol += kappa_i * (log_ivol_init - log_ivol) * dt + xi_i * dW_i[:, j - 1] - 0.5 * (xi_i ** 2) * dt
                 rvol[:, j] = np.exp(log_rvol)
                 ivol[:, j] = np.exp(log_ivol)
+            elif regime_shift_rvol is not None or regime_shift_ivol is not None:
+                rvol[:, j] = rvol[:, j - 1]
+                ivol[:, j] = ivol[:, j - 1]
 
         spot = spot[:, nIvSteps:]
         rdrift = rdrift[:, nIvSteps:nIvSteps + nSteps]
@@ -271,6 +312,7 @@ class SimpleWorld_Spot_ATM(object):
             spot_all=spot[:, :nSteps + 1],
             drift=rdrift,
             rvol=rvol,
+            ivol=ivol,
         )
         assert_iter_not_is_nan(self.details, "details")
 

@@ -1,0 +1,122 @@
+{
+  "source_root": ".deephedging_real_runs/moving_prototypes_v14/large/4544f72040e0",
+  "note": "Copies of completed simulation summaries; no training or result selection. selector_contexts.csv omits only the local path column. Full checkpoint/outcome files are not included.",
+  "files": [
+    {
+      "export": "tables/behavior_choice.json",
+      "source_sha256": "1b55e3128ff73a994859083ec13932c8861b9879aad2e6b737cf85dfc29decfb",
+      "export_sha256": "1b55e3128ff73a994859083ec13932c8861b9879aad2e6b737cf85dfc29decfb",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/behavior_choice_ranking.csv",
+      "source_sha256": "fe31600fb70e8d971af27f4a386100530645af594561387900b48a3e843b3d72",
+      "export_sha256": "fe31600fb70e8d971af27f4a386100530645af594561387900b48a3e843b3d72",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/leave_one_seed_out.csv",
+      "source_sha256": "c7ee3e499fbcbdda37a4f508fa0034d921cb39fb7263e940ce77d39c0f7a1289",
+      "export_sha256": "c7ee3e499fbcbdda37a4f508fa0034d921cb39fb7263e940ce77d39c0f7a1289",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/metrics.csv",
+      "source_sha256": "ebb2a0158c83108195f9403c8bc9eea88393279a90e124087d70e22c9007d772",
+      "export_sha256": "ebb2a0158c83108195f9403c8bc9eea88393279a90e124087d70e22c9007d772",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/movement_choice.json",
+      "source_sha256": "0c18cdeb059895d18c25f71c86733556556949b32407ec582c76e0fdc23d9742",
+      "export_sha256": "0c18cdeb059895d18c25f71c86733556556949b32407ec582c76e0fdc23d9742",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/movement_choice_ranking.csv",
+      "source_sha256": "34c6360d48352f8db3303a587820ea48a696efbe2362e28f5c01cb58b8e56c04",
+      "export_sha256": "34c6360d48352f8db3303a587820ea48a696efbe2362e28f5c01cb58b8e56c04",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/paired_seed_effects.csv",
+      "source_sha256": "604103f276d21f51d5b6544bd9a7f1bb232d69c1b60aaf08e48dfae42987353a",
+      "export_sha256": "604103f276d21f51d5b6544bd9a7f1bb232d69c1b60aaf08e48dfae42987353a",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/protocol.json",
+      "source_sha256": "8fe738e313cb07c1c37a6ec941f23c5fd0101d30e9c1f9db6ea50ede5828645b",
+      "export_sha256": "8fe738e313cb07c1c37a6ec941f23c5fd0101d30e9c1f9db6ea50ede5828645b",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/selector_contexts.csv",
+      "source_sha256": "8d6d44b56812af27f5e6b6a17782d35fb3576e3734f8ecb879fca8b3693d175a",
+      "export_sha256": "a9ca690f7b7ddce87f272a2bc468a1fecc98d3da1326ffc8eb3dbac92d06da0e",
+      "removed_columns": [
+        "path"
+      ]
+    },
+    {
+      "export": "tables/selector_diagnostics.csv",
+      "source_sha256": "4e7bee467f68b22ffab1167c30ff91451171aedd10803b9f02ada1518ec4e875",
+      "export_sha256": "4e7bee467f68b22ffab1167c30ff91451171aedd10803b9f02ada1518ec4e875",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/selector_pair.json",
+      "source_sha256": "ebf101a3f3814e01833716e8c0d00af5c48d4dce229569d4896825a7d655cb70",
+      "export_sha256": "ebf101a3f3814e01833716e8c0d00af5c48d4dce229569d4896825a7d655cb70",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/selector_pair_ranking.csv",
+      "source_sha256": "0275fd89a1ac9aae71ee2df6ad102c95b492cc987db0bcc67f007d0020e3fbb4",
+      "export_sha256": "0275fd89a1ac9aae71ee2df6ad102c95b492cc987db0bcc67f007d0020e3fbb4",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/selector_results.csv",
+      "source_sha256": "b501ad98c3d0c63c65340bf05e0cbe6001e661207ea55070fe254cacd68ea3f3",
+      "export_sha256": "b501ad98c3d0c63c65340bf05e0cbe6001e661207ea55070fe254cacd68ea3f3",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/selector_validity.json",
+      "source_sha256": "5dda82d0ef709b7ca3c7bf57af52eca9ef25d22877850f5a0bd1eecb64159a43",
+      "export_sha256": "5dda82d0ef709b7ca3c7bf57af52eca9ef25d22877850f5a0bd1eecb64159a43",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/summary.csv",
+      "source_sha256": "e07d8901ae1df8172c98af3c961700de6a2b628f70ece1a4df6d1f68ae94705f",
+      "export_sha256": "e07d8901ae1df8172c98af3c961700de6a2b628f70ece1a4df6d1f68ae94705f",
+      "removed_columns": []
+    },
+    {
+      "export": "tables/validation_holdout.csv",
+      "source_sha256": "18fb825c699616906b25816558f0dba01c4f92cb8a433d3bc457b92c8f5e20e6",
+      "export_sha256": "18fb825c699616906b25816558f0dba01c4f92cb8a433d3bc457b92c8f5e20e6",
+      "removed_columns": []
+    },
+    {
+      "export": "figures/prototype_size_sweep.png",
+      "source_sha256": "9b1dbaf12d873d49e029b21474ca789ed3b607198c508eb185e55f0549bbeb0b",
+      "export_sha256": "9b1dbaf12d873d49e029b21474ca789ed3b607198c508eb185e55f0549bbeb0b",
+      "removed_columns": []
+    },
+    {
+      "export": "figures/selector_tradeoffs.png",
+      "source_sha256": "97f80810f5c1d858e809f81034b545c13eb1356b365a666adb38add386b4837c",
+      "export_sha256": "97f80810f5c1d858e809f81034b545c13eb1356b365a666adb38add386b4837c",
+      "removed_columns": []
+    },
+    {
+      "export": "figures/validation_holdout.png",
+      "source_sha256": "a95870bace41bea9f6754724c256ea84185064a8182ec4389cadba76c884589c",
+      "export_sha256": "a95870bace41bea9f6754724c256ea84185064a8182ec4389cadba76c884589c",
+      "removed_columns": []
+    }
+  ]
+}
