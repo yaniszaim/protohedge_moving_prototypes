@@ -1,0 +1,285 @@
+conditions (B and gaps in % of |U_DH|):
+  bs mlp   kmeans K=10   n=3  B +6.93% [lower90 +6.85]  fixed gap 24.85%  moving gap -17.92%  snapped B +5.54%  distill gap 24.06%
+  bs mlp   kmeans K=30   n=3  B +4.46% [lower90 +4.39]  fixed gap 16.57%  moving gap -12.10%  snapped B +3.57%  distill gap 14.92%
+  bs mlp   kmeans K=50   n=3  B +0.17% [lower90 +0.08]  fixed gap 0.85%  moving gap -0.68%  snapped B +0.14%  distill gap 0.88%
+  bs mlp   kmeans K=100  n=3  B -0.01% [lower90 -0.04]  fixed gap 0.04%  moving gap -0.06%  snapped B -0.01%  distill gap 0.04%
+  bs plain kmeans K=10   n=3  B +18.37% [lower90 +18.22]  fixed gap 23.46%  moving gap -5.10%  snapped B +14.69%  distill gap 24.06%
+  bs plain kmeans K=30   n=3  B +12.07% [lower90 +11.93]  fixed gap 16.71%  moving gap -4.63%  snapped B +9.66%  distill gap 14.92%
+  bs plain kmeans K=50   n=3  B +0.60% [lower90 +0.49]  fixed gap 0.91%  moving gap -0.32%  snapped B +0.48%  distill gap 0.88%
+  bs plain kmeans K=100  n=3  B -0.06% [lower90 -0.11]  fixed gap 0.04%  moving gap -0.10%  snapped B -0.04%  distill gap 0.04%
+  bs plain random K=30   n=3  B +0.31% [lower90 +0.15]  fixed gap 0.45%  moving gap -0.13%  snapped B +0.25%  distill gap 0.39%
+  sv mlp   kmeans K=50   n=3  B +2.44% [lower90 +2.39]  fixed gap 7.71%  moving gap -5.27%  snapped B +1.95%  distill gap 8.05%
+  sv mlp   kmeans K=100  n=3  B +2.21% [lower90 +2.06]  fixed gap 7.35%  moving gap -5.14%  snapped B +1.77%  distill gap 7.42%
+  sv mlp   kmeans K=250  n=3  B +0.45% [lower90 +0.42]  fixed gap 1.85%  moving gap -1.40%  snapped B +0.36%  distill gap 1.71%
+  sv mlp   kmeans K=500  n=3  B +0.10% [lower90 +0.07]  fixed gap 0.33%  moving gap -0.22%  snapped B +0.08%  distill gap 0.29%
+  sv plain kmeans K=50   n=3  B +6.44% [lower90 +6.37]  fixed gap 8.87%  moving gap -2.43%  snapped B +5.15%  distill gap 8.05%
+  sv plain kmeans K=100  n=3  B +5.52% [lower90 +5.36]  fixed gap 7.22%  moving gap -1.70%  snapped B +4.41%  distill gap 7.42%
+  sv plain kmeans K=250  n=3  B +1.51% [lower90 +1.45]  fixed gap 1.99%  moving gap -0.48%  snapped B +1.21%  distill gap 1.71%
+  sv plain kmeans K=500  n=3  B +0.20% [lower90 +0.17]  fixed gap 0.36%  moving gap -0.16%  snapped B +0.16%  distill gap 0.29%
+  sv plain random K=100  n=3  B +0.54% [lower90 +0.47]  fixed gap 0.80%  moving gap -0.26%  snapped B +0.43%  distill gap 0.69%
+{
+ "W1": {
+  "bs/plain": {
+   "K": [
+    10,
+    30,
+    50,
+    100
+   ],
+   "B_rel_mean": [
+    0.1836783906340005,
+    0.12073250561359339,
+    0.005959286798346709,
+    -0.0005557272841249764
+   ],
+   "rho_K_B_conditions": -1.0,
+   "rho_K_B_units": -0.9716254134469436,
+   "n_units": 12
+  },
+  "bs/mlp": {
+   "K": [
+    10,
+    30,
+    50,
+    100
+   ],
+   "B_rel_mean": [
+    0.06926800458655459,
+    0.04461491335755038,
+    0.0017079692650786267,
+    -0.00014532851240864827
+   ],
+   "rho_K_B_conditions": -1.0,
+   "rho_K_B_units": -0.9716254134469436,
+   "n_units": 12
+  },
+  "sv/plain": {
+   "K": [
+    50,
+    100,
+    250,
+    500
+   ],
+   "B_rel_mean": [
+    0.0644092613516367,
+    0.05517378955724513,
+    0.015067148462442915,
+    0.002014387359836922
+   ],
+   "rho_K_B_conditions": -1.0,
+   "rho_K_B_units": -0.9716254134469436,
+   "n_units": 12
+  },
+  "sv/mlp": {
+   "K": [
+    50,
+    100,
+    250,
+    500
+   ],
+   "B_rel_mean": [
+    0.0244264926472841,
+    0.02210011061569595,
+    0.004541030097512412,
+    0.0010377657943144664
+   ],
+   "rho_K_B_conditions": -1.0,
+   "rho_K_B_units": -0.9716254134469436,
+   "n_units": 12
+  }
+ },
+ "W2": {
+  "bs": {
+   "n": 12,
+   "mean": 0.04859222426626016,
+   "lower90": 0.028599322335886024,
+   "n_positive": 10,
+   "by_unit": {
+    "K10/paper": 0.11442508120950994,
+    "K100/paper": 0.00016473548965368915,
+    "K30/paper": 0.07528698560754071,
+    "K50/paper": 0.0037456652256783953,
+    "K10/r1": 0.11353317716560875,
+    "K100/r1": -0.0009553083745174371,
+    "K30/r1": 0.07749544376217812,
+    "K50/r1": 0.006311138543231813,
+    "K10/r2": 0.11527289976721897,
+    "K100/r2": -0.0004406234302852361,
+    "K30/r2": 0.07557034739841023,
+    "K50/r2": 0.0026971488308940405
+   }
+  },
+  "sv": {
+   "n": 12,
+   "mean": 0.02113979689408868,
+   "lower90": 0.01456669767752896,
+   "n_positive": 12,
+   "by_unit": {
+    "K100/paper": 0.03476479505465983,
+    "K250/paper": 0.010388795928480368,
+    "K50/paper": 0.038950229328449895,
+    "K500/paper": 0.000414183080315269,
+    "K100/r1": 0.03447036881682217,
+    "K250/r1": 0.011094564748594053,
+    "K50/r1": 0.041194398125624455,
+    "K500/r1": 0.0012444507187515477,
+    "K100/r2": 0.029985872953165522,
+    "K250/r2": 0.010094994417717086,
+    "K50/r2": 0.039803678658983474,
+    "K500/r2": 0.0012712308975005502
+   }
+  },
+  "pooled": {
+   "n": 24,
+   "mean": 0.034866010580174425,
+   "lower90": 0.024214425528295565,
+   "n_positive": 22
+  }
+ },
+ "W3": {
+  "kmeans (pre-registered)": {
+   "n_conditions": 16,
+   "rho_B_distill_gap": 0.9526794000164411,
+   "rho_B_minus_logK": 0.7007118741391077,
+   "difference": 0.2519675258773334,
+   "bootstrap_difference_90": [
+    0.2193926455762695,
+    0.2666361881427034
+   ],
+   "exploratory_rho_B_spacing": 0.7007118741391077,
+   "exploratory_rho_B_quant_err": 0.7007118741391077
+  },
+  "with random (exploratory)": {
+   "n_conditions": 18,
+   "rho_B_distill_gap": 0.9471583959834795,
+   "rho_B_minus_logK": 0.6187389861683927,
+   "difference": 0.32841940981508677,
+   "bootstrap_difference_90": [
+    0.3068648703042107,
+    0.34687318070159096
+   ],
+   "exploratory_rho_B_spacing": 0.6187389861683927,
+   "exploratory_rho_B_quant_err": 0.6187389861683927
+  }
+ },
+ "W4": {
+  "bs K=30": {
+   "n": 3,
+   "mean": 0.11761891912175447,
+   "lower90": 0.11609815233127625,
+   "supported": true,
+   "by_rep": {
+    "paper": 0.11608705428979794,
+    "r1": 0.11882235572758167,
+    "r2": 0.11794734734788379
+   }
+  },
+  "sv K=100": {
+   "n": 3,
+   "mean": 0.0497937848424149,
+   "lower90": 0.04880596994842837,
+   "supported": true,
+   "by_rep": {
+    "paper": 0.04979829866272713,
+    "r1": 0.0506988854307009,
+    "r2": 0.04888417043381669
+   }
+  }
+ }
+}
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=10 (raw): +17.3 m, lower90 +17.1 m, non-inferior True
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=10 (snapped): +13.9 m, lower90 +13.7 m, non-inferior True
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=30 (raw): -3.4 m, lower90 -10.7 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=30 (snapped): -6.9 m, lower90 -14.2 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=50 (raw): -42.7 m, lower90 -49.6 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=50 (snapped): -46.1 m, lower90 -53.1 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=100 (raw): -44.7 m, lower90 -51.7 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=10 vs fixed kmeans K=100 (snapped): -48.2 m, lower90 -55.1 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=30 vs fixed kmeans K=30 (raw): +11.2 m, lower90 +11.0 m, non-inferior True
+  efficiency: moving bs mlp kmeans K=30 vs fixed kmeans K=30 (snapped): +8.9 m, lower90 +8.8 m, non-inferior True
+  efficiency: moving bs mlp kmeans K=30 vs fixed kmeans K=50 (raw): -28.1 m, lower90 -32.4 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=30 vs fixed kmeans K=50 (snapped): -30.4 m, lower90 -34.6 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=30 vs fixed kmeans K=100 (raw): -30.2 m, lower90 -34.4 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=30 vs fixed kmeans K=100 (snapped): -32.4 m, lower90 -36.6 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=50 vs fixed kmeans K=50 (raw): +0.4 m, lower90 +0.2 m, non-inferior True
+  efficiency: moving bs mlp kmeans K=50 vs fixed kmeans K=50 (snapped): +0.3 m, lower90 +0.2 m, non-inferior True
+  efficiency: moving bs mlp kmeans K=50 vs fixed kmeans K=100 (raw): -1.6 m, lower90 -1.8 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=50 vs fixed kmeans K=100 (snapped): -1.7 m, lower90 -1.9 m, non-inferior False
+  efficiency: moving bs mlp kmeans K=100 vs fixed kmeans K=100 (raw): -0.0 m, lower90 -0.1 m, non-inferior True
+  efficiency: moving bs mlp kmeans K=100 vs fixed kmeans K=100 (snapped): -0.0 m, lower90 -0.1 m, non-inferior True
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=10 (raw): +45.9 m, lower90 +45.5 m, non-inferior True
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=10 (snapped): +36.7 m, lower90 +36.4 m, non-inferior True
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=30 (raw): +29.0 m, lower90 +16.7 m, non-inferior True
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=30 (snapped): +19.8 m, lower90 +7.5 m, non-inferior True
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=50 (raw): -10.5 m, lower90 -21.3 m, non-inferior False
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=50 (snapped): -19.6 m, lower90 -30.6 m, non-inferior False
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=100 (raw): -12.6 m, lower90 -23.5 m, non-inferior False
+  efficiency: moving bs plain kmeans K=10 vs fixed kmeans K=100 (snapped): -21.8 m, lower90 -32.7 m, non-inferior False
+  efficiency: moving bs plain kmeans K=30 vs fixed kmeans K=30 (raw): +30.2 m, lower90 +29.8 m, non-inferior True
+  efficiency: moving bs plain kmeans K=30 vs fixed kmeans K=30 (snapped): +24.1 m, lower90 +23.9 m, non-inferior True
+  efficiency: moving bs plain kmeans K=30 vs fixed kmeans K=50 (raw): -9.3 m, lower90 -12.1 m, non-inferior False
+  efficiency: moving bs plain kmeans K=30 vs fixed kmeans K=50 (snapped): -15.3 m, lower90 -18.1 m, non-inferior False
+  efficiency: moving bs plain kmeans K=30 vs fixed kmeans K=100 (raw): -11.5 m, lower90 -14.2 m, non-inferior False
+  efficiency: moving bs plain kmeans K=30 vs fixed kmeans K=100 (snapped): -17.5 m, lower90 -20.2 m, non-inferior False
+  efficiency: moving bs plain kmeans K=30 vs fixed random K=30 (raw): -10.5 m, lower90 -13.1 m, non-inferior False
+  efficiency: moving bs plain kmeans K=30 vs fixed random K=30 (snapped): -16.5 m, lower90 -19.2 m, non-inferior False
+  efficiency: moving bs plain kmeans K=50 vs fixed kmeans K=50 (raw): +1.5 m, lower90 +1.2 m, non-inferior True
+  efficiency: moving bs plain kmeans K=50 vs fixed kmeans K=50 (snapped): +1.2 m, lower90 +1.0 m, non-inferior True
+  efficiency: moving bs plain kmeans K=50 vs fixed kmeans K=100 (raw): -0.7 m, lower90 -0.9 m, non-inferior True
+  efficiency: moving bs plain kmeans K=50 vs fixed kmeans K=100 (snapped): -1.0 m, lower90 -1.1 m, non-inferior False
+  efficiency: moving bs plain kmeans K=100 vs fixed kmeans K=100 (raw): -0.1 m, lower90 -0.3 m, non-inferior True
+  efficiency: moving bs plain kmeans K=100 vs fixed kmeans K=100 (snapped): -0.1 m, lower90 -0.2 m, non-inferior True
+  efficiency: moving bs plain random K=30 vs fixed kmeans K=30 (raw): +41.4 m, lower90 +39.3 m, non-inferior True
+  efficiency: moving bs plain random K=30 vs fixed kmeans K=30 (snapped): +41.3 m, lower90 +39.0 m, non-inferior True
+  efficiency: moving bs plain random K=30 vs fixed kmeans K=50 (raw): +1.9 m, lower90 +1.4 m, non-inferior True
+  efficiency: moving bs plain random K=30 vs fixed kmeans K=50 (snapped): +1.8 m, lower90 +1.3 m, non-inferior True
+  efficiency: moving bs plain random K=30 vs fixed kmeans K=100 (raw): -0.2 m, lower90 -0.7 m, non-inferior True
+  efficiency: moving bs plain random K=30 vs fixed kmeans K=100 (snapped): -0.4 m, lower90 -0.8 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=50 (raw): +6.1 m, lower90 +6.0 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=50 (snapped): +4.9 m, lower90 +4.8 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=100 (raw): +5.2 m, lower90 +2.6 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=100 (snapped): +4.0 m, lower90 +1.4 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=250 (raw): -8.5 m, lower90 -10.6 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=250 (snapped): -9.7 m, lower90 -11.8 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=500 (raw): -12.3 m, lower90 -13.9 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=50 vs fixed kmeans K=500 (snapped): -13.6 m, lower90 -15.1 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=100 vs fixed kmeans K=100 (raw): +5.5 m, lower90 +5.2 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=100 vs fixed kmeans K=100 (snapped): +4.4 m, lower90 +4.1 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=100 vs fixed kmeans K=250 (raw): -8.2 m, lower90 -9.8 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=100 vs fixed kmeans K=250 (snapped): -9.3 m, lower90 -11.0 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=100 vs fixed kmeans K=500 (raw): -12.0 m, lower90 -13.7 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=100 vs fixed kmeans K=500 (snapped): -13.1 m, lower90 -14.8 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=250 vs fixed kmeans K=250 (raw): +1.1 m, lower90 +1.0 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=250 vs fixed kmeans K=250 (snapped): +0.9 m, lower90 +0.8 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=250 vs fixed kmeans K=500 (raw): -2.7 m, lower90 -3.2 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=250 vs fixed kmeans K=500 (snapped): -2.9 m, lower90 -3.4 m, non-inferior False
+  efficiency: moving sv mlp kmeans K=500 vs fixed kmeans K=500 (raw): +0.3 m, lower90 +0.2 m, non-inferior True
+  efficiency: moving sv mlp kmeans K=500 vs fixed kmeans K=500 (snapped): +0.2 m, lower90 +0.1 m, non-inferior True
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=50 (raw): +16.1 m, lower90 +15.9 m, non-inferior True
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=50 (snapped): +12.9 m, lower90 +12.7 m, non-inferior True
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=100 (raw): +12.0 m, lower90 +11.6 m, non-inferior True
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=100 (snapped): +8.8 m, lower90 +8.3 m, non-inferior True
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=250 (raw): -1.1 m, lower90 -3.1 m, non-inferior False
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=250 (snapped): -4.3 m, lower90 -6.3 m, non-inferior False
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=500 (raw): -5.2 m, lower90 -7.5 m, non-inferior False
+  efficiency: moving sv plain kmeans K=50 vs fixed kmeans K=500 (snapped): -8.4 m, lower90 -10.7 m, non-inferior False
+  efficiency: moving sv plain kmeans K=100 vs fixed kmeans K=100 (raw): +13.8 m, lower90 +13.4 m, non-inferior True
+  efficiency: moving sv plain kmeans K=100 vs fixed kmeans K=100 (snapped): +11.0 m, lower90 +10.7 m, non-inferior True
+  efficiency: moving sv plain kmeans K=100 vs fixed kmeans K=250 (raw): +0.7 m, lower90 -1.6 m, non-inferior False
+  efficiency: moving sv plain kmeans K=100 vs fixed kmeans K=250 (snapped): -2.0 m, lower90 -4.4 m, non-inferior False
+  efficiency: moving sv plain kmeans K=100 vs fixed kmeans K=500 (raw): -3.4 m, lower90 -5.9 m, non-inferior False
+  efficiency: moving sv plain kmeans K=100 vs fixed kmeans K=500 (snapped): -6.1 m, lower90 -8.7 m, non-inferior False
+  efficiency: moving sv plain kmeans K=100 vs fixed random K=100 (raw): -2.3 m, lower90 -4.7 m, non-inferior False
+  efficiency: moving sv plain kmeans K=100 vs fixed random K=100 (snapped): -5.0 m, lower90 -7.5 m, non-inferior False
+  efficiency: moving sv plain kmeans K=250 vs fixed kmeans K=250 (raw): +3.8 m, lower90 +3.6 m, non-inferior True
+  efficiency: moving sv plain kmeans K=250 vs fixed kmeans K=250 (snapped): +3.0 m, lower90 +2.9 m, non-inferior True
+  efficiency: moving sv plain kmeans K=250 vs fixed kmeans K=500 (raw): -0.3 m, lower90 -0.9 m, non-inferior True
+  efficiency: moving sv plain kmeans K=250 vs fixed kmeans K=500 (snapped): -1.1 m, lower90 -1.6 m, non-inferior False
+  efficiency: moving sv plain kmeans K=500 vs fixed kmeans K=500 (raw): +0.5 m, lower90 +0.4 m, non-inferior True
+  efficiency: moving sv plain kmeans K=500 vs fixed kmeans K=500 (snapped): +0.4 m, lower90 +0.3 m, non-inferior True
+  efficiency: moving sv plain random K=100 vs fixed kmeans K=100 (raw): +17.4 m, lower90 +14.7 m, non-inferior True
+  efficiency: moving sv plain random K=100 vs fixed kmeans K=100 (snapped): +17.1 m, lower90 +14.5 m, non-inferior True
+  efficiency: moving sv plain random K=100 vs fixed kmeans K=250 (raw): +4.3 m, lower90 +3.7 m, non-inferior True
+  efficiency: moving sv plain random K=100 vs fixed kmeans K=250 (snapped): +4.0 m, lower90 +3.5 m, non-inferior True
+  efficiency: moving sv plain random K=100 vs fixed kmeans K=500 (raw): +0.2 m, lower90 +0.2 m, non-inferior True
+  efficiency: moving sv plain random K=100 vs fixed kmeans K=500 (snapped): -0.0 m, lower90 -0.1 m, non-inferior True

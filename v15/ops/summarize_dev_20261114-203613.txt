@@ -1,0 +1,41 @@
+condition (env layer placement K moving step null fresh): n, mean rel gap [90% CI], per replicate, #within 0.4%/1%
+bs plain kmeans K=10   fix         : n=3  -20.95% [-21.33, -20.56]  paper:-20.93% r1:-20.72% r2:-21.18%  0/0
+bs plain kmeans K=30   fix         : n=3  -18.86% [-20.48, -17.24]  paper:-17.79% r1:-19.63% r2:-19.17%  0/0
+bs plain kmeans K=30   mov s=0.1     : n=2  +0.20% [-0.40, +0.79]  paper:+0.10% r1:+0.29%  2/2
+bs plain kmeans K=30   mov s=1     : n=2  -0.16% [-2.27, +1.95]  paper:-0.50% r1:+0.17%  1/2
+bs plain kmeans K=50   fix         : n=3  -1.98% [-2.83, -1.12]  paper:-1.40% r1:-2.35% r2:-2.18%  0/0
+bs plain kmeans K=50   mov s=0.1     : n=3  +0.16% [-0.04, +0.37]  paper:+0.10% r1:+0.30% r2:+0.09%  3/3
+bs plain kmeans K=50   mov s=1     : n=2  -0.21% [-2.42, +2.00]  paper:-0.56% r1:+0.14%  1/2
+bs plain kmeans K=100  fix         : n=5  -0.10% [-0.20, -0.00]  paper:-0.22% r1:-0.05% r2:-0.15% r3:-0.14% r4:+0.06%  5/5
+bs plain random K=30   fix         : n=2  -1.10% [-4.31, +2.11]  paper:-0.60% r1:-1.61%  0/1
+sv plain kmeans K=50   fix         : n=3  -4.32% [-5.43, -3.20]  paper:-4.04% r1:-3.84% r2:-5.07%  0/0
+sv plain kmeans K=100  fix         : n=3  -4.80% [-5.86, -3.73]  paper:-4.27% r1:-5.50% r2:-4.62%  0/0
+
+benefit B = U_moving - U_fixed (paired by replicate), in units of m and of the fixed gap
+bs plain kmeans K=30   s=0.1: n=2  B=+0.01103 (lower90 +0.00919) = 47.3 m = 101% of fixed gap; 2/2 positive; snapped keeps 93%
+bs plain kmeans K=30   s=1: n=2  B=+0.01082 (lower90 +0.00855) = 46.4 m = 99% of fixed gap; 2/2 positive; snapped keeps -73%
+bs plain kmeans K=50   s=0.1: n=3  B=+0.00125 (lower90 +0.00087) = 5.4 m = 108% of fixed gap; 3/3 positive; snapped keeps 29%
+bs plain kmeans K=50   s=1: n=2  B=+0.00097 (lower90 -0.00051) = 4.2 m = 89% of fixed gap; 2/2 positive; snapped keeps -1960%
+
+Gate 1 (plain layer): {
+ "bs": {
+  "K_star": 50,
+  "rule": "1%-10%",
+  "frontier": {
+   "10": -0.20945287001102283,
+   "30": -0.18861106364124947,
+   "50": -0.01976883953196977,
+   "100": -0.0010100201249224092
+  },
+  "no_room": false
+ },
+ "sv": {
+  "K_star": 50,
+  "rule": "1%-10%",
+  "frontier": {
+   "50": -0.04316520196929966,
+   "100": -0.04795446984521787
+  },
+  "no_room": false
+ }
+}

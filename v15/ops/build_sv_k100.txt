@@ -1,0 +1,174 @@
+Stage 2b SV, K*=100: 54 new lines; Stage 3 SV: 42 new lines
+  2b banks2-sv-r3 [-]
+  2b banks2-sv-r4 [-]
+  2b banks2-sv-paper [-]
+  2b banks2-sv-r1 [-]
+  2b banks2-sv-r2 [-]
+  2b arm-sv-r3-plain-kmeans-k100-fix [banks2-sv-r3]
+  2b mech-sv-r3-plain-kmeans-k100-fix [arm-sv-r3-plain-kmeans-k100-fix]
+  2b arm-sv-r4-plain-kmeans-k100-fix [banks2-sv-r4]
+  2b mech-sv-r4-plain-kmeans-k100-fix [arm-sv-r4-plain-kmeans-k100-fix]
+  2b arm-sv-paper-plain-kmeans-k100-mov-s0.1 [banks2-sv-paper]
+  2b mech-sv-paper-plain-kmeans-k100-mov-s0.1 [arm-sv-paper-plain-kmeans-k100-mov-s0.1]
+  2b arm-sv-r1-plain-kmeans-k100-mov-s0.1 [banks2-sv-r1]
+  2b mech-sv-r1-plain-kmeans-k100-mov-s0.1 [arm-sv-r1-plain-kmeans-k100-mov-s0.1]
+  2b arm-sv-r2-plain-kmeans-k100-mov-s0.1 [banks2-sv-r2]
+  2b mech-sv-r2-plain-kmeans-k100-mov-s0.1 [arm-sv-r2-plain-kmeans-k100-mov-s0.1]
+  2b arm-sv-r3-plain-kmeans-k100-mov-s0.1 [banks2-sv-r3]
+  2b mech-sv-r3-plain-kmeans-k100-mov-s0.1 [arm-sv-r3-plain-kmeans-k100-mov-s0.1]
+  2b arm-sv-r4-plain-kmeans-k100-mov-s0.1 [banks2-sv-r4]
+  2b mech-sv-r4-plain-kmeans-k100-mov-s0.1 [arm-sv-r4-plain-kmeans-k100-mov-s0.1]
+  2b arm-sv-paper-plain-kmeans-k200-fix [banks2-sv-paper]
+  2b mech-sv-paper-plain-kmeans-k200-fix [arm-sv-paper-plain-kmeans-k200-fix]
+  2b arm-sv-r1-plain-kmeans-k200-fix [banks2-sv-r1]
+  2b mech-sv-r1-plain-kmeans-k200-fix [arm-sv-r1-plain-kmeans-k200-fix]
+  2b arm-sv-r2-plain-kmeans-k200-fix [banks2-sv-r2]
+  2b mech-sv-r2-plain-kmeans-k200-fix [arm-sv-r2-plain-kmeans-k200-fix]
+  2b arm-sv-r3-plain-kmeans-k200-fix [banks2-sv-r3]
+  2b mech-sv-r3-plain-kmeans-k200-fix [arm-sv-r3-plain-kmeans-k200-fix]
+  2b arm-sv-r4-plain-kmeans-k200-fix [banks2-sv-r4]
+  2b mech-sv-r4-plain-kmeans-k200-fix [arm-sv-r4-plain-kmeans-k200-fix]
+  2b arm-sv-r3-mlp-kmeans-k100-fix [banks2-sv-r3]
+  2b mech-sv-r3-mlp-kmeans-k100-fix [arm-sv-r3-mlp-kmeans-k100-fix]
+  2b arm-sv-r4-mlp-kmeans-k100-fix [banks2-sv-r4]
+  2b mech-sv-r4-mlp-kmeans-k100-fix [arm-sv-r4-mlp-kmeans-k100-fix]
+  2b arm-sv-paper-mlp-kmeans-k100-mov-s0.1 [banks2-sv-paper]
+  2b mech-sv-paper-mlp-kmeans-k100-mov-s0.1 [arm-sv-paper-mlp-kmeans-k100-mov-s0.1]
+  2b arm-sv-r1-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r1]
+  2b mech-sv-r1-mlp-kmeans-k100-mov-s0.1 [arm-sv-r1-mlp-kmeans-k100-mov-s0.1]
+  2b arm-sv-r2-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r2]
+  2b mech-sv-r2-mlp-kmeans-k100-mov-s0.1 [arm-sv-r2-mlp-kmeans-k100-mov-s0.1]
+  2b arm-sv-r3-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r3]
+  2b mech-sv-r3-mlp-kmeans-k100-mov-s0.1 [arm-sv-r3-mlp-kmeans-k100-mov-s0.1]
+  2b arm-sv-r4-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r4]
+  2b mech-sv-r4-mlp-kmeans-k100-mov-s0.1 [arm-sv-r4-mlp-kmeans-k100-mov-s0.1]
+  2b arm-sv-paper-plain-kmeans-k100-fix-null [banks2-sv-paper]
+  2b arm-sv-r1-plain-kmeans-k100-fix-null [banks2-sv-r1]
+  2b arm-sv-r2-plain-kmeans-k100-fix-null [banks2-sv-r2]
+  2b arm-sv-r3-plain-kmeans-k100-fix-null [banks2-sv-r3]
+  2b arm-sv-r4-plain-kmeans-k100-fix-null [banks2-sv-r4]
+  2b mech-sv-paper-plain-kmeans-k100-fix [arm-sv-paper-plain-kmeans-k100-fix]
+  2b mech-sv-paper-mlp-kmeans-k100-fix [arm-sv-paper-mlp-kmeans-k100-fix]
+  2b mech-sv-r1-plain-kmeans-k100-fix [arm-sv-r1-plain-kmeans-k100-fix]
+  2b mech-sv-r1-mlp-kmeans-k100-fix [arm-sv-r1-mlp-kmeans-k100-fix]
+  2b mech-sv-r2-plain-kmeans-k100-fix [arm-sv-r2-plain-kmeans-k100-fix]
+  2b mech-sv-r2-mlp-kmeans-k100-fix [arm-sv-r2-mlp-kmeans-k100-fix]
+  3  arm-sv-paper-plain-kmeans-k50-mov-s0.1 [banks-sv-paper]
+  3  arm-sv-paper-mlp-kmeans-k50-mov-s0.1 [banks-sv-paper]
+  3  arm-sv-r1-plain-kmeans-k50-mov-s0.1 [banks-sv-r1]
+  3  arm-sv-r1-mlp-kmeans-k50-mov-s0.1 [banks-sv-r1]
+  3  arm-sv-r2-plain-kmeans-k50-mov-s0.1 [banks-sv-r2]
+  3  arm-sv-r2-mlp-kmeans-k50-mov-s0.1 [banks-sv-r2]
+  3  arm-sv-paper-plain-kmeans-k250-mov-s0.1 [banks-sv-paper]
+  3  arm-sv-paper-mlp-kmeans-k250-mov-s0.1 [banks-sv-paper]
+  3  arm-sv-r1-plain-kmeans-k250-mov-s0.1 [banks-sv-r1]
+  3  arm-sv-r1-mlp-kmeans-k250-mov-s0.1 [banks-sv-r1]
+  3  arm-sv-r2-plain-kmeans-k250-mov-s0.1 [banks-sv-r2]
+  3  arm-sv-r2-mlp-kmeans-k250-mov-s0.1 [banks-sv-r2]
+  3  arm-sv-paper-plain-kmeans-k500-mov-s0.1 [banks-sv-paper]
+  3  arm-sv-paper-mlp-kmeans-k500-fix-fresh [banks-sv-paper]
+  3  arm-sv-paper-mlp-kmeans-k500-mov-s0.1 [banks-sv-paper]
+  3  arm-sv-r1-plain-kmeans-k500-mov-s0.1 [banks-sv-r1]
+  3  arm-sv-r1-mlp-kmeans-k500-fix-fresh [banks-sv-r1]
+  3  arm-sv-r1-mlp-kmeans-k500-mov-s0.1 [banks-sv-r1]
+  3  arm-sv-r2-plain-kmeans-k500-mov-s0.1 [banks-sv-r2]
+  3  arm-sv-r2-mlp-kmeans-k500-fix-fresh [banks-sv-r2]
+  3  arm-sv-r2-mlp-kmeans-k500-mov-s0.1 [banks-sv-r2]
+PRIO (52): arm-bs-r3-plain-kmeans-k50-fix, arm-bs-r3-plain-kmeans-k50-mov-s0.1, arm-bs-r4-plain-kmeans-k50-fix, arm-bs-r4-plain-kmeans-k50-mov-s0.1, arm-bs-r2-plain-kmeans-k30-mov-s0.1, banks2-sv-r3, banks2-sv-r4, banks2-sv-paper, banks2-sv-r1, banks2-sv-r2, arm-sv-r3-plain-kmeans-k100-fix, arm-sv-r4-plain-kmeans-k100-fix, arm-sv-paper-plain-kmeans-k100-mov-s0.1, arm-sv-r1-plain-kmeans-k100-mov-s0.1, arm-sv-r2-plain-kmeans-k100-mov-s0.1, arm-sv-r3-plain-kmeans-k100-mov-s0.1, arm-sv-r4-plain-kmeans-k100-mov-s0.1, arm-sv-paper-plain-kmeans-k200-fix, arm-sv-r1-plain-kmeans-k200-fix, arm-sv-r2-plain-kmeans-k200-fix, arm-sv-r3-plain-kmeans-k200-fix, arm-sv-r4-plain-kmeans-k200-fix, arm-sv-paper-mlp-kmeans-k100-fix, arm-sv-r1-mlp-kmeans-k100-fix, arm-sv-r2-mlp-kmeans-k100-fix, arm-sv-r3-mlp-kmeans-k100-fix, arm-sv-r4-mlp-kmeans-k100-fix, arm-sv-paper-mlp-kmeans-k100-mov-s0.1, arm-sv-r1-mlp-kmeans-k100-mov-s0.1, arm-sv-r2-mlp-kmeans-k100-mov-s0.1, arm-sv-r3-mlp-kmeans-k100-mov-s0.1, arm-sv-r4-mlp-kmeans-k100-mov-s0.1, arm-sv-paper-plain-kmeans-k100-fix-null, arm-sv-r1-plain-kmeans-k100-fix-null, arm-sv-r2-plain-kmeans-k100-fix-null, arm-sv-r3-plain-kmeans-k100-fix-null, arm-sv-r4-plain-kmeans-k100-fix-null, arm-bs-paper-mlp-kmeans-k50-fix, arm-bs-r1-mlp-kmeans-k50-fix, arm-bs-r2-mlp-kmeans-k50-fix, arm-bs-r3-mlp-kmeans-k50-fix, arm-bs-r4-mlp-kmeans-k50-fix, arm-bs-paper-mlp-kmeans-k50-mov-s0.1, arm-bs-r1-mlp-kmeans-k50-mov-s0.1, arm-bs-r2-mlp-kmeans-k50-mov-s0.1, arm-bs-r3-mlp-kmeans-k50-mov-s0.1, arm-bs-r4-mlp-kmeans-k50-mov-s0.1, arm-bs-paper-plain-kmeans-k50-fix-null, arm-bs-r1-plain-kmeans-k50-fix-null, arm-bs-r2-plain-kmeans-k50-fix-null, arm-bs-r3-plain-kmeans-k50-fix-null, arm-bs-r4-plain-kmeans-k50-fix-null
++ banks2-sv-r3 [-] after arm-bs-r2-plain-kmeans-k30-mov-s0.1
++ banks2-sv-r4 [-] after banks2-sv-r3
++ banks2-sv-paper [-] after banks2-sv-r4
++ banks2-sv-r1 [-] after banks2-sv-paper
++ banks2-sv-r2 [-] after banks2-sv-r1
++ arm-sv-r3-plain-kmeans-k100-fix [banks2-sv-r3] after banks2-sv-r2
++ mech-sv-r3-plain-kmeans-k100-fix [arm-sv-r3-plain-kmeans-k100-fix] after arm-sv-r3-plain-kmeans-k100-fix
++ arm-sv-r4-plain-kmeans-k100-fix [banks2-sv-r4] after mech-sv-r3-plain-kmeans-k100-fix
++ mech-sv-r4-plain-kmeans-k100-fix [arm-sv-r4-plain-kmeans-k100-fix] after arm-sv-r4-plain-kmeans-k100-fix
++ arm-sv-paper-plain-kmeans-k100-mov-s0.1 [banks2-sv-paper] after mech-sv-r4-plain-kmeans-k100-fix
++ mech-sv-paper-plain-kmeans-k100-mov-s0.1 [arm-sv-paper-plain-kmeans-k100-mov-s0.1] after arm-sv-paper-plain-kmeans-k100-mov-s0.1
++ arm-sv-r1-plain-kmeans-k100-mov-s0.1 [banks2-sv-r1] after mech-sv-paper-plain-kmeans-k100-mov-s0.1
++ mech-sv-r1-plain-kmeans-k100-mov-s0.1 [arm-sv-r1-plain-kmeans-k100-mov-s0.1] after arm-sv-r1-plain-kmeans-k100-mov-s0.1
++ arm-sv-r2-plain-kmeans-k100-mov-s0.1 [banks2-sv-r2] after mech-sv-r1-plain-kmeans-k100-mov-s0.1
++ mech-sv-r2-plain-kmeans-k100-mov-s0.1 [arm-sv-r2-plain-kmeans-k100-mov-s0.1] after arm-sv-r2-plain-kmeans-k100-mov-s0.1
++ arm-sv-r3-plain-kmeans-k100-mov-s0.1 [banks2-sv-r3] after mech-sv-r2-plain-kmeans-k100-mov-s0.1
++ mech-sv-r3-plain-kmeans-k100-mov-s0.1 [arm-sv-r3-plain-kmeans-k100-mov-s0.1] after arm-sv-r3-plain-kmeans-k100-mov-s0.1
++ arm-sv-r4-plain-kmeans-k100-mov-s0.1 [banks2-sv-r4] after mech-sv-r3-plain-kmeans-k100-mov-s0.1
++ mech-sv-r4-plain-kmeans-k100-mov-s0.1 [arm-sv-r4-plain-kmeans-k100-mov-s0.1] after arm-sv-r4-plain-kmeans-k100-mov-s0.1
++ arm-sv-paper-plain-kmeans-k200-fix [banks2-sv-paper] after mech-sv-r4-plain-kmeans-k100-mov-s0.1
++ mech-sv-paper-plain-kmeans-k200-fix [arm-sv-paper-plain-kmeans-k200-fix] after arm-sv-paper-plain-kmeans-k200-fix
++ arm-sv-r1-plain-kmeans-k200-fix [banks2-sv-r1] after mech-sv-paper-plain-kmeans-k200-fix
++ mech-sv-r1-plain-kmeans-k200-fix [arm-sv-r1-plain-kmeans-k200-fix] after arm-sv-r1-plain-kmeans-k200-fix
++ arm-sv-r2-plain-kmeans-k200-fix [banks2-sv-r2] after mech-sv-r1-plain-kmeans-k200-fix
++ mech-sv-r2-plain-kmeans-k200-fix [arm-sv-r2-plain-kmeans-k200-fix] after arm-sv-r2-plain-kmeans-k200-fix
++ arm-sv-r3-plain-kmeans-k200-fix [banks2-sv-r3] after mech-sv-r2-plain-kmeans-k200-fix
++ mech-sv-r3-plain-kmeans-k200-fix [arm-sv-r3-plain-kmeans-k200-fix] after arm-sv-r3-plain-kmeans-k200-fix
++ arm-sv-r4-plain-kmeans-k200-fix [banks2-sv-r4] after mech-sv-r3-plain-kmeans-k200-fix
++ mech-sv-r4-plain-kmeans-k200-fix [arm-sv-r4-plain-kmeans-k200-fix] after arm-sv-r4-plain-kmeans-k200-fix
++ arm-sv-r3-mlp-kmeans-k100-fix [banks2-sv-r3] after mech-sv-r4-plain-kmeans-k200-fix
++ mech-sv-r3-mlp-kmeans-k100-fix [arm-sv-r3-mlp-kmeans-k100-fix] after arm-sv-r3-mlp-kmeans-k100-fix
++ arm-sv-r4-mlp-kmeans-k100-fix [banks2-sv-r4] after mech-sv-r3-mlp-kmeans-k100-fix
++ mech-sv-r4-mlp-kmeans-k100-fix [arm-sv-r4-mlp-kmeans-k100-fix] after arm-sv-r4-mlp-kmeans-k100-fix
++ arm-sv-paper-mlp-kmeans-k100-mov-s0.1 [banks2-sv-paper] after mech-sv-r4-mlp-kmeans-k100-fix
++ mech-sv-paper-mlp-kmeans-k100-mov-s0.1 [arm-sv-paper-mlp-kmeans-k100-mov-s0.1] after arm-sv-paper-mlp-kmeans-k100-mov-s0.1
++ arm-sv-r1-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r1] after mech-sv-paper-mlp-kmeans-k100-mov-s0.1
++ mech-sv-r1-mlp-kmeans-k100-mov-s0.1 [arm-sv-r1-mlp-kmeans-k100-mov-s0.1] after arm-sv-r1-mlp-kmeans-k100-mov-s0.1
++ arm-sv-r2-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r2] after mech-sv-r1-mlp-kmeans-k100-mov-s0.1
++ mech-sv-r2-mlp-kmeans-k100-mov-s0.1 [arm-sv-r2-mlp-kmeans-k100-mov-s0.1] after arm-sv-r2-mlp-kmeans-k100-mov-s0.1
++ arm-sv-r3-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r3] after mech-sv-r2-mlp-kmeans-k100-mov-s0.1
++ mech-sv-r3-mlp-kmeans-k100-mov-s0.1 [arm-sv-r3-mlp-kmeans-k100-mov-s0.1] after arm-sv-r3-mlp-kmeans-k100-mov-s0.1
++ arm-sv-r4-mlp-kmeans-k100-mov-s0.1 [banks2-sv-r4] after mech-sv-r3-mlp-kmeans-k100-mov-s0.1
++ mech-sv-r4-mlp-kmeans-k100-mov-s0.1 [arm-sv-r4-mlp-kmeans-k100-mov-s0.1] after arm-sv-r4-mlp-kmeans-k100-mov-s0.1
++ arm-sv-paper-plain-kmeans-k100-fix-null [banks2-sv-paper] after mech-sv-r4-mlp-kmeans-k100-mov-s0.1
++ arm-sv-r1-plain-kmeans-k100-fix-null [banks2-sv-r1] after arm-sv-paper-plain-kmeans-k100-fix-null
++ arm-sv-r2-plain-kmeans-k100-fix-null [banks2-sv-r2] after arm-sv-r1-plain-kmeans-k100-fix-null
++ arm-sv-r3-plain-kmeans-k100-fix-null [banks2-sv-r3] after arm-sv-r2-plain-kmeans-k100-fix-null
++ arm-sv-r4-plain-kmeans-k100-fix-null [banks2-sv-r4] after arm-sv-r3-plain-kmeans-k100-fix-null
++ mech-sv-paper-plain-kmeans-k100-fix [arm-sv-paper-plain-kmeans-k100-fix] after arm-sv-r4-plain-kmeans-k100-fix-null
++ mech-sv-paper-mlp-kmeans-k100-fix [arm-sv-paper-mlp-kmeans-k100-fix] after mech-sv-paper-plain-kmeans-k100-fix
++ mech-sv-r1-plain-kmeans-k100-fix [arm-sv-r1-plain-kmeans-k100-fix] after mech-sv-paper-mlp-kmeans-k100-fix
++ mech-sv-r1-mlp-kmeans-k100-fix [arm-sv-r1-mlp-kmeans-k100-fix] after mech-sv-r1-plain-kmeans-k100-fix
++ mech-sv-r2-plain-kmeans-k100-fix [arm-sv-r2-plain-kmeans-k100-fix] after mech-sv-r1-mlp-kmeans-k100-fix
++ mech-sv-r2-mlp-kmeans-k100-fix [arm-sv-r2-mlp-kmeans-k100-fix] after mech-sv-r2-plain-kmeans-k100-fix
++ arm-sv-paper-plain-kmeans-k50-mov-s0.1 [banks-sv-paper] after arm-sv-r2-plain-kmeans-k500-fix
++ mech-sv-paper-plain-kmeans-k50-mov-s0.1 [arm-sv-paper-plain-kmeans-k50-mov-s0.1] after arm-sv-paper-plain-kmeans-k50-mov-s0.1
++ arm-sv-paper-mlp-kmeans-k50-mov-s0.1 [banks-sv-paper] after mech-sv-paper-plain-kmeans-k50-mov-s0.1
++ mech-sv-paper-mlp-kmeans-k50-mov-s0.1 [arm-sv-paper-mlp-kmeans-k50-mov-s0.1] after arm-sv-paper-mlp-kmeans-k50-mov-s0.1
++ arm-sv-r1-plain-kmeans-k50-mov-s0.1 [banks-sv-r1] after mech-sv-paper-mlp-kmeans-k50-mov-s0.1
++ mech-sv-r1-plain-kmeans-k50-mov-s0.1 [arm-sv-r1-plain-kmeans-k50-mov-s0.1] after arm-sv-r1-plain-kmeans-k50-mov-s0.1
++ arm-sv-r1-mlp-kmeans-k50-mov-s0.1 [banks-sv-r1] after mech-sv-r1-plain-kmeans-k50-mov-s0.1
++ mech-sv-r1-mlp-kmeans-k50-mov-s0.1 [arm-sv-r1-mlp-kmeans-k50-mov-s0.1] after arm-sv-r1-mlp-kmeans-k50-mov-s0.1
++ arm-sv-r2-plain-kmeans-k50-mov-s0.1 [banks-sv-r2] after mech-sv-r1-mlp-kmeans-k50-mov-s0.1
++ mech-sv-r2-plain-kmeans-k50-mov-s0.1 [arm-sv-r2-plain-kmeans-k50-mov-s0.1] after arm-sv-r2-plain-kmeans-k50-mov-s0.1
++ arm-sv-r2-mlp-kmeans-k50-mov-s0.1 [banks-sv-r2] after mech-sv-r2-plain-kmeans-k50-mov-s0.1
++ mech-sv-r2-mlp-kmeans-k50-mov-s0.1 [arm-sv-r2-mlp-kmeans-k50-mov-s0.1] after arm-sv-r2-mlp-kmeans-k50-mov-s0.1
++ arm-sv-paper-plain-kmeans-k250-mov-s0.1 [banks-sv-paper] after mech-sv-r2-mlp-kmeans-k50-mov-s0.1
++ mech-sv-paper-plain-kmeans-k250-mov-s0.1 [arm-sv-paper-plain-kmeans-k250-mov-s0.1] after arm-sv-paper-plain-kmeans-k250-mov-s0.1
++ arm-sv-paper-mlp-kmeans-k250-mov-s0.1 [banks-sv-paper] after mech-sv-paper-plain-kmeans-k250-mov-s0.1
++ mech-sv-paper-mlp-kmeans-k250-mov-s0.1 [arm-sv-paper-mlp-kmeans-k250-mov-s0.1] after arm-sv-paper-mlp-kmeans-k250-mov-s0.1
++ arm-sv-r1-plain-kmeans-k250-mov-s0.1 [banks-sv-r1] after mech-sv-paper-mlp-kmeans-k250-mov-s0.1
++ mech-sv-r1-plain-kmeans-k250-mov-s0.1 [arm-sv-r1-plain-kmeans-k250-mov-s0.1] after arm-sv-r1-plain-kmeans-k250-mov-s0.1
++ arm-sv-r1-mlp-kmeans-k250-mov-s0.1 [banks-sv-r1] after mech-sv-r1-plain-kmeans-k250-mov-s0.1
++ mech-sv-r1-mlp-kmeans-k250-mov-s0.1 [arm-sv-r1-mlp-kmeans-k250-mov-s0.1] after arm-sv-r1-mlp-kmeans-k250-mov-s0.1
++ arm-sv-r2-plain-kmeans-k250-mov-s0.1 [banks-sv-r2] after mech-sv-r1-mlp-kmeans-k250-mov-s0.1
++ mech-sv-r2-plain-kmeans-k250-mov-s0.1 [arm-sv-r2-plain-kmeans-k250-mov-s0.1] after arm-sv-r2-plain-kmeans-k250-mov-s0.1
++ arm-sv-r2-mlp-kmeans-k250-mov-s0.1 [banks-sv-r2] after mech-sv-r2-plain-kmeans-k250-mov-s0.1
++ mech-sv-r2-mlp-kmeans-k250-mov-s0.1 [arm-sv-r2-mlp-kmeans-k250-mov-s0.1] after arm-sv-r2-mlp-kmeans-k250-mov-s0.1
++ arm-sv-paper-plain-kmeans-k500-mov-s0.1 [banks-sv-paper] after mech-sv-r2-mlp-kmeans-k250-mov-s0.1
++ mech-sv-paper-plain-kmeans-k500-mov-s0.1 [arm-sv-paper-plain-kmeans-k500-mov-s0.1] after arm-sv-paper-plain-kmeans-k500-mov-s0.1
++ arm-sv-paper-mlp-kmeans-k500-fix-fresh [banks-sv-paper] after mech-sv-paper-plain-kmeans-k500-mov-s0.1
++ mech-sv-paper-mlp-kmeans-k500-fix-fresh [arm-sv-paper-mlp-kmeans-k500-fix-fresh] after arm-sv-paper-mlp-kmeans-k500-fix-fresh
++ arm-sv-paper-mlp-kmeans-k500-mov-s0.1 [banks-sv-paper] after mech-sv-paper-mlp-kmeans-k500-fix-fresh
++ mech-sv-paper-mlp-kmeans-k500-mov-s0.1 [arm-sv-paper-mlp-kmeans-k500-mov-s0.1] after arm-sv-paper-mlp-kmeans-k500-mov-s0.1
++ arm-sv-r1-plain-kmeans-k500-mov-s0.1 [banks-sv-r1] after mech-sv-paper-mlp-kmeans-k500-mov-s0.1
++ mech-sv-r1-plain-kmeans-k500-mov-s0.1 [arm-sv-r1-plain-kmeans-k500-mov-s0.1] after arm-sv-r1-plain-kmeans-k500-mov-s0.1
++ arm-sv-r1-mlp-kmeans-k500-fix-fresh [banks-sv-r1] after mech-sv-r1-plain-kmeans-k500-mov-s0.1
++ mech-sv-r1-mlp-kmeans-k500-fix-fresh [arm-sv-r1-mlp-kmeans-k500-fix-fresh] after arm-sv-r1-mlp-kmeans-k500-fix-fresh
++ arm-sv-r1-mlp-kmeans-k500-mov-s0.1 [banks-sv-r1] after mech-sv-r1-mlp-kmeans-k500-fix-fresh
++ mech-sv-r1-mlp-kmeans-k500-mov-s0.1 [arm-sv-r1-mlp-kmeans-k500-mov-s0.1] after arm-sv-r1-mlp-kmeans-k500-mov-s0.1
++ arm-sv-r2-plain-kmeans-k500-mov-s0.1 [banks-sv-r2] after mech-sv-r1-mlp-kmeans-k500-mov-s0.1
++ mech-sv-r2-plain-kmeans-k500-mov-s0.1 [arm-sv-r2-plain-kmeans-k500-mov-s0.1] after arm-sv-r2-plain-kmeans-k500-mov-s0.1
++ arm-sv-r2-mlp-kmeans-k500-fix-fresh [banks-sv-r2] after mech-sv-r2-plain-kmeans-k500-mov-s0.1
++ mech-sv-r2-mlp-kmeans-k500-fix-fresh [arm-sv-r2-mlp-kmeans-k500-fix-fresh] after arm-sv-r2-mlp-kmeans-k500-fix-fresh
++ arm-sv-r2-mlp-kmeans-k500-mov-s0.1 [banks-sv-r2] after mech-sv-r2-mlp-kmeans-k500-fix-fresh
++ mech-sv-r2-mlp-kmeans-k500-mov-s0.1 [arm-sv-r2-mlp-kmeans-k500-mov-s0.1] after arm-sv-r2-mlp-kmeans-k500-mov-s0.1
+lines: 225 -> 321

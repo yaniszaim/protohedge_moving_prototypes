@@ -2,6 +2,7 @@
 
 ## Current study
 
+- [Complete Codex handoff](CODEX_HANDOFF_MOVING_PROTOHEDGE.md): project background, implementation map, historical results, current limitations, and proposed next experiments.
 - [V14 results and interpretation](reports/v14-2026-11-07/RESULTS_INTERPRETATION.md): completed results, limitations, and next experiments.
 - [V14 run and recovery](V14_STUDY.md): execution, checkpoint integrity, and local artifact requirements.
 - [V14 study design](V14_STUDY_PLAN.md): five experiments and prespecified comparison/selection rules.

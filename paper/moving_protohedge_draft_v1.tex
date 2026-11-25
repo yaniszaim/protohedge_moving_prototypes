@@ -1,0 +1,708 @@
+\documentclass[conference]{IEEEtran}
+% ---------------------------------------------------------------------------------------------
+% PRELIMINARY DRAFT (2026-11-22). Single file: compiles on Overleaf with pdfLaTeX; no external
+% files (the figure is drawn with pgfplots, the bibliography is inline).
+%
+% Blue numbers are INTERIM Confirmation II results (V16 Phase 5): BS replicates c9-c12, the
+% teacher-free models c9-c11, no SV models yet. When Phase 5 finishes, replace them with the
+% output of `python v16/analysis16.py p5` and switch the colour off with
+%   \renewcommand{\interim}[1]{#1}
+% Sources: docs/reports/v15-2026-11-13/STAGE_LOG.md (Stage 3, Stage 4) and
+%          docs/reports/v16-2026-11-19/STAGE_LOG.md (Phases 0-5).
+% TODO: align layer naming with the companion paper (its PlainPHPolicy learns per-feature
+%       distance weights by default; here "plain" means unweighted).
+% TODO: check the IJCNN page limit and template in the call for papers.
+% ---------------------------------------------------------------------------------------------
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{url}
+
+\newcommand{\interim}[1]{\textcolor{blue!70!black}{#1}}
+\newcommand{\Udh}{U_{\mathrm{DH}}}
+
+\begin{document}
+
+\title{Learning Where to Place Prototypes:\\ Compact and Faithful Interpretable Deep Hedging}
+
+\author{\IEEEauthorblockN{Anonymous Authors}}
+
+\maketitle
+
+\begin{abstract}
+Deep Hedging (DH) learns risk-sensitive trading policies end to end, but its individual trades are
+hard to explain. ProtoHedge (PH) writes each trade as an exact similarity-weighted combination of
+actions attached to real market states, so that every decision can be traced to concrete
+situations. PH places these prototypes once, by k-means on DH's training states, and never moves
+them. We show that this placement, rather than the prototype bottleneck, is what limits PH, and we
+make placement part of learning. Prototypes move during training under the hedging objective. Each
+is then snapped to the nearest state the hedger itself visits, and the attached actions are refit.
+In a Black--Scholes world with transaction costs, real-state PH with 30 prototypes stays within
+0.4\% of DH on every held-out replicate. Fixed PH with 30 prototypes falls 18\% short and needs 100
+to match DH. Real-state PH also beats the strongest static placements we constructed. Its
+explanations are more faithful. The policy evaluated at each prototype reproduces that prototype's
+action four times more closely, and 9\% rather than 45\% of the attached actions fall outside DH's
+trade range. A pre-registered resolution account predicted when movement helps in two unseen cost
+regimes, and the pipeline works without any DH teacher. In a stochastic-volatility world, movement
+consistently improves on fixed PH, but plain-distance PH remains below DH.
+\end{abstract}
+
+\begin{IEEEkeywords}
+deep hedging, interpretable machine learning, prototype learning, ProtoHedge, radial basis function
+networks, conditional value-at-risk
+\end{IEEEkeywords}
+
+% =============================================================================================
+\section{Introduction}
+
+Hedging a derivative is a sequential decision problem. At each rebalancing date a hedger trades from
+the current market state and inventory, pays transaction costs, and is judged on the distribution of
+terminal profit and loss. Deep Hedging (DH) trains a neural policy directly against a
+risk-sensitive objective over simulated paths~\cite{buehler2019}. It handles frictions and several
+instruments without a closed-form hedge, but the network gives no reason for any individual trade.
+
+ProtoHedge (PH) keeps DH's objective and training loop and changes only the action
+map~\cite{faloughi2025}. PH holds a library of $K$ prototypes, market states taken from DH's
+training trajectories, and attaches a learned action to each. Its trade in a state is the
+similarity-weighted average of those actions. The weights are a softmax of negative distances to the
+prototypes. This decomposition is exact: it is the computation that produces the trade, not a post
+hoc approximation~\cite{rudin2019}. A risk manager can therefore read any trade as ``the current
+situation resembles these past situations, in which the hedge does this'', and check that statement
+against the prototypes themselves. In the original simulations PH came within 0.4\% of DH's utility
+with 100 prototypes in a Black--Scholes (BS) world and 500 in a stochastic-volatility (SV)
+world~\cite{faloughi2025}. A companion study~\cite{companion} re-examines these results, defines
+tests of explanation faithfulness, and evaluates PH on historical option data.
+
+How useful PH's explanations are depends on where its prototypes sit. PH places them once, by k-means
+on DH-visited training states, and never moves them; only the attached actions are trained. k-means
+covers the states where DH's trajectories are dense, not the states where the hedge changes fastest.
+We find that this placement, not the prototype bottleneck itself, limits PH. With 30 prototypes,
+fixed PH falls 18\% short of DH's utility in BS. With 100 it matches DH, but each trade then mixes
+about 32 effective prototypes, and 45\% of the attached actions lie outside the range of trades DH
+ever makes. Those actions offset one another rather than describe the hedge at their prototypes
+(Section~\ref{sec:faith}).
+
+We make placement part of learning while keeping PH's two defining properties: an exact
+decomposition of every trade, and prototypes that are real market states. Prototypes move during
+training under the same hedging objective. Afterwards each one is snapped to the nearest state the
+hedger itself visits, and the attached actions are refit with the prototypes fixed. The snapping
+step adapts the projection step of ProtoPNet~\cite{chen2019} to a sequential decision policy. The
+movement is the classical learning of radial-basis-function centres~\cite{moody1989,schwenker2001},
+with the added constraint that the centres end on real data. Our contributions are:
+\begin{itemize}
+\item \emph{Compact real-state hedges.} Real-state PH with 30 prototypes stays within 0.4\% of DH on
+every held-out BS replicate, and slightly exceeds fixed PH with 100, the original paper's size. It
+also beats the strongest static placements we could construct (Sections~\ref{sec:compact}
+and~\ref{sec:static}).
+\item \emph{Measured faithfulness gains.} We use the companion study's tests~\cite{companion}.
+Learned placement makes each prototype's action agree with the policy at that prototype four times
+more closely, and it cuts the share of implausible actions from 45\% to 9\%
+(Section~\ref{sec:faith}).
+\item \emph{A tested account of when movement helps.} Our resolution diagnostic is local policy
+sensitivity times the distance to the nearest prototype. It predicted the gain in two unseen cost
+regimes, and all four registered predictions held. A simpler pre-training statistic predicts as well
+(Section~\ref{sec:when}).
+\item \emph{Self-contained PH.} Own-state prototypes and a delta-hedge starting bank remove DH from
+the prototype pipeline in BS with no loss (Section~\ref{sec:selfc}).
+\end{itemize}
+We also report where the approach falls short: in SV, movement improves on fixed PH, but
+plain-distance PH stays 1.5--4\% below DH (Section~\ref{sec:sv}). Every rule and prediction was
+logged with a timestamp before the data it governs, and failed or stalled fits are reported, never
+excluded.
+
+% =============================================================================================
+\section{Related Work}
+
+\emph{Deep hedging.} DH~\cite{buehler2019} parameterizes each trade by a neural network of the
+observable state and optimizes a convex risk measure of the terminal outcome. Related work trains
+hedges by reinforcement learning~\cite{kolm2019,cao2021}, and~\cite{ruf2020} surveys neural pricing
+and hedging. Classical references are the delta hedge~\cite{black1973} and its cost-aware
+refinements~\cite{leland1985,whalley1997}.
+
+\emph{Prototype-based interpretability.} Prototype networks explain predictions through similarity
+to stored or learned cases~\cite{li2018,chen2019}. In high-stakes settings such intrinsically
+interpretable models are preferable to post hoc explanations of black boxes~\cite{rudin2019}.
+ProtoPNet learns prototypes in a latent space and then projects each onto its nearest training patch,
+so that every prototype can be shown as a real example~\cite{chen2019}. PH brings case-based
+reasoning to hedging, with prototypes fixed at real states~\cite{faloughi2025}.
+
+\emph{Learned centres.} The plain PH layer is a normalized Gaussian radial-basis-function network
+over prototype states, equivalently a Nadaraya--Watson smoother~\cite{nadaraya1964,watson1964} with
+learned values. Training such centres by gradient descent is classical~\cite{moody1989,schwenker2001}.
+Learning vector quantization likewise moves prototypes toward decision-relevant
+regions~\cite{kohonen1990}. What is specific to hedging is that an explanation must refer to a real
+situation and must stay faithful to the policy. We test both.
+
+% =============================================================================================
+\section{Method}
+
+\subsection{Hedging objective}
+For hedge-instrument prices $P_t$, post-trade holdings $h_t$, trades $a_t$ and the terminal
+cash flow $H$ of the short liability, the hedging outcome of a policy $\pi$ is
+\begin{equation}
+O^{\pi}=H+\sum_{t=0}^{T-1} h_t^{\top}(P_{t+1}-P_t)-\sum_{t=0}^{T-1} c_t(a_t),
+\end{equation}
+with proportional transaction costs $c_t$. DH and PH both maximize the optimized certainty
+equivalent (OCE)~\cite{bental2007}
+\begin{equation}
+U(O)=\sup_{y\in\mathbb{R}}\ \mathbb{E}\big[(1+\lambda)\min(O+y,0)-y\big],
+\label{eq:oce}
+\end{equation}
+with $\lambda=1$, the CVaR at 50\%~\cite{rockafellar2000} used by~\cite{faloughi2025}. We evaluate
+each trained model at its frozen learned threshold $y$ and call the result its utility $U$; higher
+is better.
+
+\subsection{ProtoHedge}
+PH observes the same state as DH, $x_t=(P_t,h_{t-1},\tau_t)$: instrument prices, current holdings
+and time to maturity, standardized with training statistics to $\tilde x_t$. Given prototypes
+$p_1,\dots,p_K$ in standardized units and attached actions $b_k\in\mathbb{R}^n$ for $n$
+instruments, the trade is
+\begin{equation}
+a_t=\sum_{k=1}^{K}\alpha_{t,k}\,b_k,\qquad
+\alpha_{t,k}=\frac{e^{-\|\tilde x_t-p_k\|^2}}{\sum_{j=1}^{K}e^{-\|\tilde x_t-p_j\|^2}}.
+\label{eq:ph}
+\end{equation}
+We use the plain-distance layer of~\cite{faloughi2025}, with unweighted Euclidean distance and no
+learned projection.\footnote{In the companion study's code the plain layer learns per-feature
+distance weights by default; here ``plain'' means unweighted. We test learned weights in SV
+(Section~\ref{sec:sv}).} It is the layer of the original BS experiments, and the companion
+study~\cite{companion} finds it reproducible across seeds and faithful to visible similarity. In
+PH the prototypes are k-means~\cite{macqueen1967} centroids of DH-visited training states, each
+replaced by its nearest observed state. They stay fixed while the actions $b_k$ and the threshold
+$y$ are trained on~\eqref{eq:oce}.
+
+\emph{Why this structure is valuable.} Every trade decomposes exactly into $K$ terms: the weights
+$\alpha_{t,\cdot}$ say which real situations the current state resembles, and each $b_k$ says what
+the hedge does in situation $k$. A reviewer can audit one trade by inspecting a few concrete states
+and their actions, and the whole policy by inspecting $K$ pairs $(p_k,b_k)$. Such an audit is only
+as good as three properties of the bank: $K$ must be small enough to inspect, each $b_k$ must be the
+trade the policy actually makes near $p_k$, and each $p_k$ must be a real state. Our method targets
+all three.
+
+\subsection{Learned placement}
+\emph{Moving prototypes.} We write $p_k=p_k^0+s\,\theta_k$, with offsets $\theta_k$ initialized at
+zero and trained jointly with $b_k$ and $y$ on~\eqref{eq:oce}. The scale $s=0.1$ was fixed in a
+pilot on development replicates and never re-tuned. Eq.~\eqref{eq:ph} is unchanged, so the
+decomposition stays exact, but the moved $p_k$ are no longer observed states.
+
+\emph{Snap-and-refit.} After training, each $p_k$ is replaced by its nearest state in a pool of real
+training states. The prototypes are then frozen and the actions refit on~\eqref{eq:oce}, either from
+scratch (cold) or from the moving model's actions and threshold (warm). PH draws its pool from
+DH-visited states. We also use \emph{own states}: the states visited by the moving PH policy on its
+own training paths. The state includes the hedger's holdings, so DH-visited states describe DH's
+inventory, not PH's; own-state prototypes are situations the deployed hedger actually reaches. We
+call snapped models \emph{real-state PH}. The BS model confirmed on fresh seeds is the own-state warm
+refit, chosen by a registered non-inferiority test on development replicates
+(Section~\ref{sec:selfc}).
+
+\emph{Teacher-free start.} PH as published needs a trained DH network to place its prototypes. In
+our teacher-free pipeline the initial bank is k-means on the states the classical BS delta hedge
+visits on the training paths. The bank then moves and is snapped to own states. No DH network is
+used to build or train the model; DH serves only as the evaluation benchmark.
+
+\emph{Static baselines.} Is movement needed, or would a better one-shot placement do? We build two
+static banks of real states. \emph{Policy-aware k-means} clusters $[\tilde x,\lambda\,a^{\mathrm{DH}}(x)]$
+and snaps each centroid to a real state, with $\lambda\in\{0.5,1,2\}$ chosen by a pre-training
+distillation criterion on development data. \emph{k-center} is the farthest-point coverage of the
+training states~\cite{gonzalez1985}. For each world and $K$, the bank that does better on
+development data is the \emph{best static bank}.
+
+\subsection{When should prototypes move?}
+Eq.~\eqref{eq:ph} is a normalized kernel smoother over the prototypes. Suppose each action matches a
+target policy $a^\ast$ at its prototype, $b_k\approx a^\ast(p_k)$. Then, to first order,
+\begin{align}
+|a(x)-a^\ast(x)|&\le\sum_k\alpha_k(x)\,|a^\ast(p_k)-a^\ast(x)|\nonumber\\
+&\lesssim\|\nabla a^\ast(x)\|\sum_k\alpha_k(x)\,\|p_k-\tilde x\|.
+\end{align}
+The error is set by local policy sensitivity times the kernel's resolution at $x$. This is a
+heuristic, not a bound on utility, but it suggests that movement pays where the hedge changes fast
+and the bank is coarse. We turn it into a diagnostic computed before any PH fit:
+\begin{equation}
+R_{\mathrm{norm}}=\mathbb{E}_x\big[\|\widehat{\nabla a}^{\mathrm{DH}}(x)\|\;
+\min_k\|\tilde x-p_k\|\big]\,/\,\mathrm{sd}(a^{\mathrm{DH}}).
+\label{eq:rnorm}
+\end{equation}
+The expectation runs over 5,000 DH-visited training states, and $\widehat{\nabla a}^{\mathrm{DH}}$
+is the slope of a local linear fit of DH's trades on the 256 nearest visited states. We report two
+rival predictors: $-\log K$, and the \emph{distillation shortfall}, the relative utility loss of the
+fixed bank when its actions are fit to DH's trades by least squares, before any hedging training.
+
+% =============================================================================================
+\section{Experimental Protocol}
+
+\emph{Worlds.} We use the simulator of the DH reference implementation on which~\cite{faloughi2025}
+builds. A short at-the-money call (strike 1, initial spot 1) is hedged over 20 weekly steps. In BS
+the spot follows geometric Brownian motion with drift 0.1 and volatility 0.2 and is the only
+instrument, with a proportional cost of 0.0002 per unit of spot traded. In SV the spot has
+stochastic realized and implied volatility, and the hedger also trades a four-week at-the-money
+call whose cost depends on its vega, delta and price~\cite{buehler2019,faloughi2025}. The state has
+3 features in BS and 5 in SV. To test the ``when'' account out of sample, we add two BS cost regimes
+on the same price paths: spot cost 0 and 0.002 ($10\times$ the default).
+
+\emph{Training.} Each replicate has its own world seed, TensorFlow seed, 10,000 training paths,
+1,000 validation paths, DH agent and prototype banks. DH is the feed-forward network
+of~\cite{faloughi2025}: three layers of width 20 with softplus activations. Every model trains for
+800 epochs with Adam (learning rate $10^{-3}$, batch 32, gradient clipping in SV as
+in~\cite{faloughi2025}). We keep the weights with the lowest training loss, the rule
+of~\cite{faloughi2025}, and record best-validation weights only to measure overfitting. Banks,
+least-squares actions and all snapping pools use training states only.
+
+\emph{Replicates and evaluation.} Design decisions use five development replicates, including the
+authors' seeds. \emph{Confirmation~I} is eight further replicates (c1--c8). \emph{Confirmation~II}
+is eight more (c9--c16), whose arms and analysis were frozen before any fit. Each replicate is
+evaluated on a 100,000-path test set. Its seed is never used for training, validation or selection,
+which the code asserts. At the time of writing, Confirmation~II has finished the BS models of four
+replicates (three for the teacher-free models) and has no SV models yet. These interim numbers are
+shown in \interim{blue}. Faithfulness readouts use a uniformly random 20,000-path
+subsample.\footnote{The simulator orders paths by terminal spot, so the first 20,000 paths, our
+initially registered subsample, are the lowest outcomes. We registered a random subsample before
+running it; all five faithfulness predictions hold under both.}
+
+\emph{Metrics and inference.} A model's gap is $(U-\Udh)/|\Udh|$ on common paths, and it meets the
+standard of~\cite{faloughi2025} if it is within 0.4\%. Differences between models are in units of
+$m=0.4\%$ of $|\Udh|$. Across replicates we report the mean, a one-sided lower 90\% $t$-bound (lb)
+and the number of positive replicates. A model is \emph{superior} if lb$\,>0$ and
+\emph{non-inferior} if lb$\,>-1\,m$. The registered primary test compares the real-state model with
+its fixed k-means twin. It requires a mean of at least $\max(1,G/4)\,m$, where $G$ is the twin's
+deficit to DH, together with lb$\,>0$ and at least 6 of 8 positive replicates. Superiority families
+are Holm-adjusted~\cite{holm1979} within each world. Failed or stalled fits are flagged and
+reported, never excluded. Audits at every stage check seed separation, non-finite values, and
+overfitting relative to DH's own. Code, locked configurations, the time-stamped stage logs and
+per-path outputs will be released on acceptance.
+
+% =============================================================================================
+\section{Results}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=bs,xmode=log,width=0.46\textwidth,height=4.2cm,grid=major,grid style={gray!20},
+  label style={font=\footnotesize},tick label style={font=\scriptsize},title style={font=\footnotesize},
+  xlabel={Prototypes $K$ (log scale)},ylabel={Gap to DH (\%)},
+  title={(a) Black--Scholes},xmin=8,xmax=125,ymin=-23,ymax=3,
+  xtick={10,30,50,100},xticklabels={10,30,50,100},legend cell align=left,
+  legend style={font=\scriptsize,draw=none,fill=white,fill opacity=0.85,text opacity=1,
+  at={(0.98,0.04)},anchor=south east}]
+\addplot[gray!70,forget plot] coordinates {(8,0) (125,0)};
+\addplot[black!75,mark=square*,thick] coordinates {(10,-20.74) (30,-18.55) (50,-1.54) (100,-0.05)};
+\addlegendentry{Fixed k-means (PH)}
+\addplot[orange!85!black,mark=diamond*,thick,dashed] coordinates {(10,-5.31) (30,-0.40) (50,0.05)};
+\addlegendentry{Best static}
+\addplot[blue!75!black,mark=*,thick] coordinates {(10,0.07) (30,0.19) (50,0.22) (100,0.21)};
+\addlegendentry{Moving}
+\addplot[green!45!black,mark=triangle*,thick,densely dotted] coordinates {(10,-0.90) (30,0.16) (50,0.21)};
+\addlegendentry{Real-state}
+\end{axis}
+\begin{axis}[at={(bs.east)},anchor=west,xshift=1.3cm,xmode=log,width=0.46\textwidth,height=4.2cm,
+  grid=major,grid style={gray!20},label style={font=\footnotesize},tick label style={font=\scriptsize},
+  title style={font=\footnotesize},xlabel={Prototypes $K$ (log scale)},ylabel={Gap to DH (\%)},
+  title={(b) Stochastic volatility},xmin=40,xmax=620,ymin=-10,ymax=1,
+  xtick={50,100,250,500},xticklabels={50,100,250,500},legend cell align=left,legend columns=2,
+  legend style={font=\scriptsize,draw=none,fill=white,fill opacity=0.85,text opacity=1,
+  at={(0.5,0.03)},anchor=south,/tikz/every even column/.append style={column sep=6pt}}]
+\addplot[gray!70,forget plot] coordinates {(40,0) (620,0)};
+\addplot[black!75,mark=square*,thick] coordinates {(50,-4.63) (100,-5.21) (250,-4.11) (500,-3.57)};
+\addlegendentry{Fixed k-means (PH)}
+\addplot[blue!75!black,mark=*,thick] coordinates {(50,-1.56) (100,-1.57) (250,-2.95) (500,-3.26)};
+\addlegendentry{Moving}
+\addplot[green!45!black,mark=triangle*,thick,densely dotted] coordinates {(50,-1.91) (100,-2.52)};
+\addlegendentry{Real-state}
+\addplot[red!65!black,mark=o,thick,dashdotted] coordinates {(50,-1.39) (100,0.04) (250,-3.53) (500,-0.51)};
+\addlegendentry{Fixed encoder layer}
+\end{axis}
+\end{tikzpicture}
+\caption{Gap to DH as a function of the number of prototypes, on the development replicates' test
+sets (100,000 paths; 3 replicates per point, 5 at BS $K=50$ and SV $K=50$). Real-state is the warm
+refit on DH-visited states. In BS, learned placement removes the need for a large bank. In SV,
+movement helps fixed plain PH, but no plain-distance model reaches DH. The encoder layer is the
+released variant of PH with a learned projection, shown for reference.}
+\label{fig:k}
+\end{figure*}
+
+\subsection{Compact real-state hedges}\label{sec:compact}
+
+\begin{table}[t]
+\caption{BS: gap to DH (\% of $|\Udh|$, mean over held-out replicates) and the number of
+replicates within 0.4\% of DH.}
+\label{tab:bs}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & $K$ & Conf.~I (c1--c8) & Conf.~II (c9--c16) \\
+\midrule
+Fixed PH (k-means)~\cite{faloughi2025} & 10 & -- & \interim{$-20.82$ (0/4)} \\
+ & 30 & $-17.91$ (0/8) & \interim{$-18.08$ (0/4)} \\
+ & 50 & $-1.60$ (0/8) & -- \\
+ & 100 & $-0.04$ (8/8) & \interim{$-0.28$ (3/4)} \\
+Best static (policy-aware) & 30 & -- & \interim{$-0.59$ (1/4)} \\
+\midrule
+Moving PH & 10 & -- & \interim{$-0.03$ (4/4)} \\
+ & 30 & $+0.24$ (8/8) & \interim{$+0.13$ (4/4)} \\
+ & 50 & $+0.24$ (8/8) & -- \\
+Real-state PH$^{\dagger}$ & 10 & -- & \interim{$-0.85$ (1/4)} \\
+ & 30 & $+0.21$ (8/8) & \interim{$+0.09$ (4/4)} \\
+ & 50 & $+0.22$ (8/8) & -- \\
+Teacher-free moving & 30 & -- & \interim{$+0.11$ (3/3)} \\
+Teacher-free real-state & 30 & -- & \interim{$+0.06$ (3/3)} \\
+\bottomrule
+\end{tabular}\\[3pt]
+\parbox{0.97\columnwidth}{\scriptsize $^{\dagger}$Conf.~I: snapped to DH-visited states, cold
+refit. Conf.~II: snapped to the hedger's own states, warm refit (the final model, selected on
+development replicates). --: not run in that set.}
+\end{table}
+
+\begin{table}[t]
+\caption{BS paired differences in units of $m=0.4\%$ of $|\Udh|$: mean (one-sided lower 90\%
+bound), positive replicates.}
+\label{tab:paired}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Comparison & Conf.~I & Conf.~II \\
+\midrule
+Real-state 30 $-$ fixed 30 (primary) & $+45.29$ ($+44.11$) 8/8 & \interim{$+45.43$ ($+42.33$) 4/4} \\
+Real-state 30 $-$ fixed 100 & $+0.61$ ($+0.50$) 8/8 & \interim{$+0.93$ ($+0.38$) 4/4} \\
+Real-state 30 $-$ best static 30 & -- & \interim{$+1.70$ ($+1.28$) 4/4} \\
+Real-state 30 $-$ moving 30 & $-0.09$ ($-0.13$) 2/8 & \interim{$-0.09$ ($-0.14$) 0/4} \\
+Moving 10 $-$ fixed 100 & -- & \interim{$+0.64$ ($-0.02$) 3/4} \\
+Real-state 10 $-$ fixed 10 & -- & \interim{$+49.92$ ($+48.07$) 4/4} \\
+Real-state 10 $-$ fixed 100 & -- & \interim{$-1.43$ ($-3.26$) 1/4} \\
+Teacher-free 30 $-$ real-state 30 & -- & \interim{$+0.04$ ($+0.01$) 3/3} \\
+Real-state 50 $-$ fixed 50 & $+4.55$ ($+3.86$) 8/8 & -- \\
+Moving 50 $-$ fixed 50 & $+4.60$ ($+3.92$) 8/8 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:k}a shows both the problem and the fix on development replicates. Fixed PH loses
+20.7\% of DH's utility at $K=10$ and 18.6\% at $K=30$, and reaches DH only at $K=100$. Moving PH
+stays within 0.25\% of DH at every $K$, including $K=10$. Snapping back to real states keeps this at
+$K=30$ and 50 ($+0.16\%$ and $+0.21\%$), but costs about 1\% at $K=10$.
+
+Table~\ref{tab:bs} confirms the pattern on held-out replicates. Real-state PH with 30 prototypes is
+within 0.4\% of DH in 8 of 8 Confirmation~I replicates ($+0.21\%$), against 0 of 8 for fixed PH of
+the same size ($-17.9\%$). On Confirmation~II so far the counts are 4 of 4 ($+0.09\%$) against 0 of
+4 ($-18.1\%$). In the paired tests (Table~\ref{tab:paired}) the primary rule is met on
+Confirmation~I ($+45.3\,m$, 8/8), and the interim Confirmation~II readout agrees ($+45.4\,m$, 4/4).
+Real-state PH with 30 prototypes is also superior to fixed PH with 100 ($+0.61\,m$, lb $+0.50$, 8/8;
+interim $+0.93\,m$, 4/4), so it matches the original bank size with 30\% of the prototypes.
+Snapping costs almost nothing relative to the moving model ($-0.09\,m$ in both sets). In
+Confirmation~I every BS superiority comparison survives Holm correction (adjusted $p<0.001$).
+
+The limit is $K=10$. Moving PH with 10 prototypes is within 0.4\% of DH in all four interim
+replicates, and it is ahead of fixed PH with 100 ($+0.64\,m$, 3/4). Its real-state version,
+however, loses 0.85\% on average, and its registered non-inferiority to fixed PH with 100 currently
+fails ($-1.43\,m$, lb $-3.26$). Ten moved prototypes settle in regions that no single real state
+represents well. Compactness with real states therefore holds at 30 prototypes; at 10 it holds only
+for the moving model, whose prototypes are synthetic. Learned placement does not buy its utility by
+overfitting: on every confirmation replicate, the moving and real-state models' drop from training
+to test exceeds DH's own by at most about $0.5\,m$.
+
+\subsection{Movement against the best static placement}\label{sec:static}
+
+\begin{table}[t]
+\caption{Real-state PH (warm refit) against the best static bank of real states, development
+replicates. Gap to DH on the test set in \% (replicates within 0.4\%), and the paired difference in
+$m$ on the development and test sets: mean (lb), positive replicates. PA: policy-aware k-means; KC:
+k-center.}
+\label{tab:static}
+\centering\scriptsize
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+World, $K$ & Best static & Real-state & Diff., dev & Diff., test \\
+\midrule
+BS 10 & PA $-5.31$ (0/3) & $-0.90$ (1/3) & $+10.65$ ($+7.67$) 3/3 & $+11.02$ ($+7.77$) 3/3 \\
+BS 30 & PA $-0.40$ (2/3) & $+0.16$ (3/3) & $+1.45$ ($+1.13$) 3/3 & $+1.39$ ($+1.08$) 3/3 \\
+BS 50 & KC $+0.05$ (5/5) & $+0.21$ (5/5) & $+0.29$ ($+0.18$) 5/5 & $+0.40$ ($+0.26$) 5/5 \\
+SV 50 & PA $-5.93$ (0/5) & $-1.91$ (0/5) & $+9.38$ ($-3.71$) 3/5 & $+10.04$ ($-3.78$) 4/5 \\
+SV 100 & PA $-2.24$ (1/3) & $-2.52$ (1/3) & $-1.36$ ($-5.43$) 1/3 & $-0.68$ ($-3.96$) 1/3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Policy-aware banks are strong baselines: at BS $K=30$ their distilled actions are 0.5\% below DH
+before any training, against 15--23\% for k-means banks. Table~\ref{tab:static} compares them with
+real-state PH on development replicates. In BS, real-state PH is superior to the best static bank at
+$K=10$, 30 and 50 on both the development and test sets, and the interim Confirmation~II readout
+agrees at $K=30$ ($+1.70\,m$, lb $+1.28$, 4/4). The margin shrinks with $K$, from $+11.0\,m$ at
+$K=10$ to $+0.4\,m$ at $K=50$, where the best static bank already meets the 0.4\% standard in 5 of 5
+replicates. Moving the static bank itself helps at $K=30$ ($+1.5\,m$ on the test set) but not at
+$K=50$ ($+0.2\,m$). Movement is thus most valuable exactly where a fixed bank is coarse, which
+Section~\ref{sec:when} tests directly. In SV the comparison is inconclusive: one development
+replicate stalls every fixed fit on a real-state bank, while warm-started and moving fits avoid the
+stall.
+
+\subsection{Faithfulness}\label{sec:faith}
+
+\begin{table}[t]
+\caption{BS faithfulness, real-state PH against fixed PH (lower is better for (i)--(v)). Errors are
+in units of $s$, the standard deviation of the model's own trades. \#: replicates in which
+real-state PH is lower. Confirmation~I uses DH-state cold refits; Confirmation~II uses the final
+own-state model.}
+\label{tab:faith}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Conf.~I} & \multicolumn{3}{c}{Conf.~II} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Measure & Fixed & Real & \# & Fixed & Real & \# \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Matched utility: fixed $K=100$ vs real-state $K=30$}} \\
+(i) Self-consistency error (X1c) & 5.20 & 1.25 & 8/8 & \interim{5.24} & \interim{1.43} & \interim{4/4} \\
+(ii) Actions outside DH's range & 0.45 & 0.09 & 8/8 & \interim{0.38} & \interim{0.04} & \interim{4/4} \\
+(iii) Top-3 reconstruction (X1a) & 2.73 & 0.70 & 8/8 & \interim{2.75} & \interim{0.85} & \interim{4/4} \\
+Effective prototypes & 31.7 & 8.9 & & & & \\
+Top-3 weight share & 0.24 & 0.59 & & & & \\
+Top-3 rollout, rel.\ utility change & 1.06 & 0.16 & & & & \\
+Top-1 unchanged under noise (X1e) & 0.76 & 0.86 & & & & \\
+Usage--harm Spearman (X1d) & 0.43 & 0.39 & & & & \\
+\multicolumn{7}{@{}l}{\emph{Equal size: fixed $K=50$ vs real-state $K=50$}} \\
+(iv) Self-consistency error (X1c) & 4.74 & 1.40 & 8/8 & & & \\
+(v) Actions outside DH's range & 0.27 & 0.08 & 8/8 & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We measure faithfulness with the companion study's tests~\cite{companion}, re-implemented for our
+models with identical definitions. Three of them carry our registered predictions.
+\emph{Self-consistency} (X1c) asks whether the policy, evaluated at a prototype's own state,
+reproduces that prototype's action. \emph{Plausibility} asks whether the action lies within the
+range of trades DH makes on the training states. \emph{Sufficiency} (X1a) asks how well the three
+heaviest prototypes alone reconstruct the trade. We registered three predictions at matched utility
+(real-state PH with 30 prototypes against fixed PH with 100) and two at equal size ($K=50$), each to
+hold in at least 6 of 8 replicates.
+
+All five hold in 8 of 8 Confirmation~I replicates, and (i)--(iii) hold in 4 of 4 interim
+Confirmation~II replicates (Table~\ref{tab:faith}). At matched utility, the fixed bank's actions
+disagree with its own policy by $5.2\,s$, and 45\% of them lie outside DH's trade range; the
+real-state bank's actions disagree by $1.2\,s$, and 9\% lie outside. A real-state decision is
+carried by 8.9 effective prototypes rather than 31.7, and its three heaviest prototypes hold 59\% of
+the weight rather than 24\%. Its top prototype is also more often unchanged under 10\% noise on the
+market features (0.86 against 0.76). Necessity, the link between how often a prototype is used and
+how much removing it hurts, is similar (Spearman 0.39 against 0.43). Fixed PH at the paper's size
+thus reaches DH's utility through implausible actions that offset one another. Learned placement
+reaches the same utility with actions that are the trades they explain. In SV we registered no
+prediction, and we see no gain there. About 40\% of actions fall outside DH's range for every SV
+model, so this measure does not discriminate when there are two instruments.
+
+\subsection{When movement helps}\label{sec:when}
+
+\begin{table}[t]
+\caption{Out-of-sample test of the resolution account (BS, new cost regimes; means over 3
+replicates). Gaps and the gain $B$ (moving minus its fixed twin) are in \% of $|\Udh|$.}
+\label{tab:when}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Cost, $K$ & $R_{\mathrm{norm}}$ & Shortfall & Fixed gap & Moving gap & $B$ \\
+\midrule
+0, 10 & 2.25 & 0.241 & $-21.34$ & $-0.09$ & $+21.25$ \\
+0, 30 & 1.45 & 0.179 & $-18.35$ & $+0.13$ & $+18.48$ \\
+0.002, 10 & 2.23 & 0.192 & $-17.02$ & $+0.08$ & $+17.11$ \\
+0.002, 30 & 1.42 & 0.156 & $-15.18$ & $+0.22$ & $+15.40$ \\
+\midrule
+\multicolumn{6}{@{}p{0.96\columnwidth}@{}}{\scriptsize P1: $B(10)>B(30)$ in each regime. Holds in
+both.} \\
+\multicolumn{6}{@{}p{0.96\columnwidth}@{}}{\scriptsize P2: Spearman$(R_{\mathrm{norm}},B)\ge0.8$.
+0.80, holds (shortfall 0.80; $-\log K$ 0.45).} \\
+\multicolumn{6}{@{}p{0.96\columnwidth}@{}}{\scriptsize P3: share of $K=10$ prototypes moving to
+higher sensitivity $>0.5$. 0.60 and 0.73, holds.} \\
+\multicolumn{6}{@{}p{0.96\columnwidth}@{}}{\scriptsize P4: $B(0.002,30)-B(0,30)<0$. $-3.08$,
+holds.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Development replicates already showed two regularities. The gain $B$ from moving, moving minus its
+fixed twin, decreases with $K$ for the plain layer in both worlds (Spearman $-1.0$ in BS, $-0.8$ in
+SV), and at equal $K$ a worse-placed bank gains more. Before any fit in the two new cost regimes we
+computed $R_{\mathrm{norm}}$ on the new banks and registered four predictions: (P1) $B(K=10)>B(K=30)$
+in each regime; (P2) $R_{\mathrm{norm}}$ orders $B$ over the four (cost, $K$) cells with Spearman
+$\rho\ge0.8$; (P3) at $K=10$, moving prototypes go to states of higher policy sensitivity; and (P4)
+the sign of the cost effect on $B$ at $K=30$.
+
+All four hold (Table~\ref{tab:when}). $B$ is larger at $K=10$ in both regimes. $R_{\mathrm{norm}}$'s
+order has a single adjacent swap, so $\rho=0.8$, exactly the registered boundary, while $-\log K$
+gives 0.45. In both regimes most moving $K=10$ prototypes go to states of higher sensitivity (shares
+0.60 and 0.73), and their sensitivity percentile rises from 0.41 to 0.62 and from 0.44 to 0.72. $B$
+at $K=30$ is 3.1\% lower at the higher cost, as predicted.
+
+Two qualifications matter. First, the distillation shortfall predicts exactly as well as
+$R_{\mathrm{norm}}$ ($\rho=0.8$). On six cells, including the default cost, it does slightly better
+(0.83 against 0.77). The data therefore support a resolution account but cannot separate it from a
+simpler pre-training statistic. Second, between the two regimes $B$ falls by 17--20\%, while
+$R_{\mathrm{norm}}$ falls by only 1--2\%. The diagnostic thus gets the direction of the cost effect
+but not its size, and the swapped pair is not consistent across replicates. Because moving PH is
+within 0.25\% of DH in every cell, $B$ is essentially the fixed bank's deficit. The practical rule
+is to move when a fixed bank's distilled utility is far from DH's. In every replicate of both
+regimes, real-state and moving PH with 30 prototypes, and moving PH with 10, stay within 0.4\% of DH.
+
+\subsection{Self-contained ProtoHedge}\label{sec:selfc}
+On development replicates both registered tests pass. Each compares a model with the DH-state warm
+refit and requires non-inferiority (lb$\,>-1\,m$). The own-state refit gives $-0.16\,m$ (lb $-0.18$)
+at $K=30$ and $+0.01\,m$ ($-0.01$) at $K=50$. The teacher-free real-state model gives $-0.14\,m$
+($-0.26$) and $-0.03\,m$ ($-0.05$). The teacher-free starting bank is poor on its own: fixed, it is
+$-18.1\%$ at $K=30$ and $-2.4\%$ at $K=50$. Movement repairs it ($+0.17\%$, $+0.20\%$), and the
+own-state refit keeps the gain ($+0.12\%$, $+0.18\%$). On Confirmation~II the teacher-free
+real-state model with 30 prototypes is within 0.4\% of DH in all three interim replicates
+(\interim{$+0.06\%$}), and it is non-inferior to the DH-seeded final model (\interim{$+0.04\,m$, lb
+$+0.01$}). In BS, therefore, the initial states, the placement and the snapping pool can all come
+from the hedger itself and a classical hedge; DH is needed only as a benchmark.
+
+\subsection{Stochastic volatility}\label{sec:sv}
+SV is the world where DH has a real advantage over simple hedges, and where plain PH falls short. On
+Confirmation~I at $K=50$, movement meets the primary rule against its fixed twin ($+7.49\,m$, lb
+$+3.24$, 7/8), the warm real-state refit keeps most of the gain ($+6.69\,m$, 7/8), and both beat
+fixed PH with 100 prototypes in 8 of 8 replicates. The gain does not survive Holm correction,
+however (adjusted $p=0.08$), and the level stays far from DH: moving PH averages $-4.34\%$ (median
+$-1.57\%$), with only 1 of 8 replicates within 0.4\%. In two of the eight replicates every
+plain-distance model stalls 12--15\% below DH, while the DH agents train normally; movement does not
+prevent these stalls. Fig.~\ref{fig:k}b shows that larger plain banks do not close the gap either.
+Fixed PH with 500 prototypes, the paper's SV size, is 3.6\% below DH, and the moving gain shrinks as
+$K$ grows.
+
+Two transparent interventions narrowed the gap on development replicates without reaching our
+registered bar of 4 of 5 replicates within 1\%. One is least-squares initial actions with learned
+per-feature distance weights (fixed, $-1.06\%$); the other is moving from a policy-aware bank
+($-0.73\%$, 3 of 5 within 1\%). The learned weights are informative: they up-weight the option
+holding and nearly ignore its price. The released encoder variant of PH reaches DH ($+0.04\%$ at
+$K=100$), but the companion study finds that its weights do not track visible
+similarity~\cite{companion}; in our BS readout, its heaviest prototype is the nearest one in only
+32\% of decisions. Confirmation~II SV results are pending.
+
+% =============================================================================================
+\section{Discussion and Limitations}
+
+\emph{Where the value lies.} In our BS world the classical delta hedge is already about as good as
+DH~\cite{companion}, and it stays within 0.25\% of DH at both new cost levels. BS is therefore a
+clean testbed for how placement shapes PH, not a setting where PH is needed for performance. The
+case for learned placement rests on two things: the mechanism it exposes, since fixed banks spend
+prototypes where states are dense rather than where the hedge changes, and its faithfulness gains,
+which matter wherever PH is deployed. The main open problem is SV, where no simple hedge competes
+with DH and learned placement has yet to produce DH-level real-state hedges.
+
+\emph{Limitations.} Confirmation~II is interim: four of eight BS replicates (three for the
+teacher-free models), and no SV models yet. The ``when'' account is not separated from the
+distillation shortfall, and it underpredicts the cost effect. Real-state compactness holds at 30
+prototypes, not at 10. All results are simulated; historical evidence for fixed PH is
+in~\cite{companion}. Real-state PH needs a second training run, which snapping during training, like
+ProtoPNet's projection step~\cite{chen2019}, could remove. Finally, we measure faithfulness, not
+whether the explanations help human hedgers; that needs a user study.
+
+% =============================================================================================
+\section{Conclusion}
+
+ProtoHedge's interpretability rests on a small bank of real states whose actions mean what they say.
+Fixed k-means placement undermines this: it needs a large bank, and at the size that matches DH the
+actions are implausible. We learn the placement and then return the prototypes to states the hedger
+itself visits. In BS this gives real-state hedges that match DH with 30 prototypes, beat the
+strongest static placements we built, and have markedly more faithful actions. A resolution account
+predicts the gains out of sample, and in BS the pipeline needs no DH teacher. Extending these
+results to stochastic volatility is the next step.
+
+% =============================================================================================
+\begin{thebibliography}{99}
+\footnotesize
+
+\bibitem{buehler2019}
+H.~Buehler, L.~Gonon, J.~Teichmann, and B.~Wood, ``Deep hedging,'' \emph{Quantitative Finance},
+vol.~19, no.~8, pp. 1271--1291, 2019.
+
+\bibitem{faloughi2025}
+L.~Faloughi, C.~Guo, and W.~Luk, ``ProtoHedge: Interpretable hedging with market prototypes,'' in
+\emph{Proc. ACM Int. Conf. AI in Finance}, 2025, pp. 202--210.
+
+\bibitem{rudin2019}
+C.~Rudin, ``Stop explaining black box machine learning models for high stakes decisions and use
+interpretable models instead,'' \emph{Nature Machine Intelligence}, vol.~1, pp. 206--215, 2019.
+
+\bibitem{companion}
+Anonymous, ``ProtoHedge beyond simulation: An empirical evaluation of interpretable deep hedging,''
+under review, 2026.
+
+\bibitem{chen2019}
+C.~Chen, O.~Li, D.~Tao, A.~Barnett, C.~Rudin, and J.~K. Su, ``This looks like that: Deep learning
+for interpretable image recognition,'' in \emph{Advances in Neural Information Processing Systems},
+vol.~32, 2019.
+
+\bibitem{moody1989}
+J.~Moody and C.~J. Darken, ``Fast learning in networks of locally-tuned processing units,''
+\emph{Neural Computation}, vol.~1, no.~2, pp. 281--294, 1989.
+
+\bibitem{schwenker2001}
+F.~Schwenker, H.~A. Kestler, and G.~Palm, ``Three learning phases for radial-basis-function
+networks,'' \emph{Neural Networks}, vol.~14, no.~4--5, pp. 439--458, 2001.
+
+\bibitem{kolm2019}
+P.~N. Kolm and G.~Ritter, ``Dynamic replication and hedging: A reinforcement learning approach,''
+\emph{J. Financial Data Science}, vol.~1, no.~1, pp. 159--171, 2019.
+
+\bibitem{cao2021}
+J.~Cao, J.~Chen, J.~Hull, and Z.~Poulos, ``Deep hedging of derivatives using reinforcement
+learning,'' \emph{J. Financial Data Science}, vol.~3, no.~1, pp. 10--27, 2021.
+
+\bibitem{ruf2020}
+J.~Ruf and W.~Wang, ``Neural networks for option pricing and hedging: A literature review,''
+\emph{J. Computational Finance}, vol.~24, no.~1, pp. 1--46, 2020.
+
+\bibitem{black1973}
+F.~Black and M.~Scholes, ``The pricing of options and corporate liabilities,'' \emph{J. Political
+Economy}, vol.~81, no.~3, pp. 637--654, 1973.
+
+\bibitem{leland1985}
+H.~E. Leland, ``Option pricing and replication with transactions costs,'' \emph{J. Finance},
+vol.~40, no.~5, pp. 1283--1301, 1985.
+
+\bibitem{whalley1997}
+A.~E. Whalley and P.~Wilmott, ``An asymptotic analysis of an optimal hedging model for option
+pricing with transaction costs,'' \emph{Mathematical Finance}, vol.~7, no.~3, pp. 307--324, 1997.
+
+\bibitem{li2018}
+O.~Li, H.~Liu, C.~Chen, and C.~Rudin, ``Deep learning for case-based reasoning through prototypes:
+A neural network that explains its predictions,'' in \emph{Proc. AAAI Conf. Artificial
+Intelligence}, vol.~32, no.~1, 2018.
+
+\bibitem{nadaraya1964}
+E.~A. Nadaraya, ``On estimating regression,'' \emph{Theory of Probability and Its Applications},
+vol.~9, no.~1, pp. 141--142, 1964.
+
+\bibitem{watson1964}
+G.~S. Watson, ``Smooth regression analysis,'' \emph{Sankhy\={a}: The Indian Journal of Statistics,
+Series A}, vol.~26, no.~4, pp. 359--372, 1964.
+
+\bibitem{kohonen1990}
+T.~Kohonen, ``The self-organizing map,'' \emph{Proc. IEEE}, vol.~78, no.~9, pp. 1464--1480, 1990.
+
+\bibitem{bental2007}
+A.~Ben-Tal and M.~Teboulle, ``An old-new concept of convex risk measures: The optimized certainty
+equivalent,'' \emph{Mathematical Finance}, vol.~17, no.~3, pp. 449--476, 2007.
+
+\bibitem{rockafellar2000}
+R.~T. Rockafellar and S.~Uryasev, ``Optimization of conditional value-at-risk,'' \emph{J. Risk},
+vol.~2, no.~3, pp. 21--41, 2000.
+
+\bibitem{macqueen1967}
+J.~MacQueen, ``Some methods for classification and analysis of multivariate observations,'' in
+\emph{Proc. Fifth Berkeley Symp. Mathematical Statistics and Probability}, vol.~1, 1967,
+pp. 281--297.
+
+\bibitem{gonzalez1985}
+T.~F. Gonzalez, ``Clustering to minimize the maximum intercluster distance,'' \emph{Theoretical
+Computer Science}, vol.~38, pp. 293--306, 1985.
+
+\bibitem{holm1979}
+S.~Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scandinavian J.
+Statistics}, vol.~6, no.~2, pp. 65--70, 1979.
+
+\end{thebibliography}
+
+\end{document}

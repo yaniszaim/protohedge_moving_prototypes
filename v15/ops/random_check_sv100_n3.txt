@@ -1,0 +1,4 @@
+paper: random -3.19%  k-means -4.27%  difference +0.000981 (+2.7 m)
+r1: random -2.89%  k-means -5.50%  difference +0.002363 (+6.5 m)
+r2: random -0.07%  k-means -4.62%  difference +0.004128 (+11.4 m)
+n=3 mean +0.002491 = +6.9 m (m = 0.000362); within +-m: False -> continue
